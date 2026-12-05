@@ -1,18 +1,27 @@
-# Замеры локальных моделей
+# Local AI model benchmarks on an RTX 5070 Ti
 
-[Русский HTML](index.html) · [English HTML](index.en.html)
+Local measurements for image generation, image editing, text models, and Turbo LoRA. The December 2026 dataset contains 38 benchmark records, including 21 archived records and five Turbo LoRA A/B pairs.
 
-Обе версии открываются с диска и работают офлайн. В каждой четыре таблицы, графики по задачам, фильтры по архиву и режиму ускорения и карточки источников. Нажатие на название рядом с полосой графика открывает исходный замер.
+**[English dashboard](index.en.html)** · [Russian dashboard](index.html)
 
-## Данные
+Download either HTML file and open it in a browser. The tables, seven charts, filters, and source notes work offline. Select a chart label to open its benchmark record.
 
-Записи находятся в benchmarks.json. Каждый прогон привязан к конфигурации весов и указывает дату, объём установленной RAM, режим и найденные метрики. Источники содержат относительные пути исходных локальных записей и ссылки на публичные карточки весов. Размеры комплектов и ускорение A/B вычисляются при сборке. Измерения с разным охватом RAM и VRAM подписаны в строках.
+## Test setup
 
-## Сборка
+The runs used an NVIDIA GeForce RTX 5070 Ti with 16 GB of VRAM, an Intel Core i7-14700KF, and Windows 10. The machine had 32 GB of RAM in the earlier tests and 64 GB in the later ones. Each record gives its date and known settings.
 
-Нужен Python 3.10 или новее. Зависимостей для установки нет.
+- **Images.** First-render time includes model loading and inference. Warmed runs and repeated prompts are labeled in the tables.
+- **Text.** The tables show input token count, time to first token, and decode throughput where recorded.
+- **Memory and disk.** RAM and VRAM readings carry their measurement scope. Disk sizes distinguish the main weights from the full setup, including required encoders, VAEs, and adapters.
+- **Turbo LoRA.** Each pair uses the same model and workload. Its details show any changes in step count, CFG, or sampler.
+
+## Data and builds
+
+[benchmarks.json](benchmarks.json) contains the benchmark records and source references. The page shows a dash for missing measurements. Some archived runs are documented by local logs or notes, and publisher links identify weight files where available.
+
+Python 3.10 or later builds both standalone pages from the same data. The build uses the standard library.
 
     python build.py
     python build.py --check
 
-Общие данные и шаблон собираются в два HTML-файла. Английские подписи, заметки и тексты источников находятся в src/en.json. Чтобы добавить прогон, внесите запись в benchmarks.json, добавьте её перевод и пересоберите обе версии.
+To add a run, update [benchmarks.json](benchmarks.json), add its English text in [src/en.json](src/en.json), and rebuild.
