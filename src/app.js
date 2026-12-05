@@ -8,6 +8,7 @@
     },
   ]));
   const tabs = Array.from(document.querySelectorAll("[data-tab]"));
+  const plotDecks = document.querySelectorAll("[data-plots]");
   const toolbar = document.querySelector("#toolbar");
   const search = document.querySelector("#model-search");
   const status = document.querySelector("#status-filter");
@@ -65,6 +66,7 @@
     if (!panels.has(id)) return;
     active = id;
     for (const [key, view] of panels) view.panel.hidden = key !== id;
+    for (const deck of plotDecks) deck.hidden = deck.dataset.plots !== id;
     for (const tab of tabs) {
       if (tab.dataset.tab === id) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");

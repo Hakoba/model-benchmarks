@@ -63,10 +63,15 @@
     <section class="workspace" id="tables" aria-labelledby="results-title">
       <div class="workspace-title">
         <h2 id="results-title">[[Таблицы замеров]]</h2>
-        <span id="row-count" class="row-count" role="status"></span>
+        <div class="workspace-actions">
+          <span id="row-count" class="row-count" role="status"></span>
+          <a class="table-jump" href="#result-rows">[[К строкам таблицы]] <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <nav class="tabs" aria-label="[[Таблицы замеров]]">{{nav}}</nav>
 
+      {{plots}}
+      <div id="result-rows"></div>
       <div class="toolbar" id="toolbar" hidden>
         <label class="search-box">
           <span class="search-icon" aria-hidden="true"></span>

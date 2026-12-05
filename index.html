@@ -241,6 +241,9 @@ h1, h2, h3, p, figure { margin: 0; }
 .workspace-title { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
 .workspace h2, .method h2 { font-weight: 710; font-size: clamp(1.8rem, 3.3vw, 2.45rem); letter-spacing: -.055em; }
 .row-count { color: var(--muted); font: 12px/1.3 var(--mono); white-space: nowrap; }
+.workspace-actions { display: flex; align-items: baseline; gap: 10px 16px; justify-content: flex-end; flex-wrap: wrap; }
+.table-jump { font-size: 12px; font-weight: 650; text-decoration: none; white-space: nowrap; }
+.table-jump:hover { text-decoration: underline; }
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -270,6 +273,86 @@ h1, h2, h3, p, figure { margin: 0; }
 .tab:hover { background: #e6ece0; }
 .tab[aria-current] { background: #244835; border-color: #244835; color: #f7fbf3; }
 .tab[aria-current] span { background: #42604d; color: #f7fbf3; }
+
+.plot-deck {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.plot-deck:has(> .plot-card:only-child) { grid-template-columns: 1fr; }
+.plot-card {
+  --plot-label: minmax(102px, 1fr);
+  --plot-graph: minmax(0, 2.15fr);
+  --plot-value: 3.5rem;
+  --plot-gap: 10px;
+  min-width: 0;
+  padding: 16px 18px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+}
+.plot-deck:has(> .plot-card:only-child) .plot-card { --plot-label: minmax(130px, .56fr); }
+.plot-card figcaption { margin-bottom: 10px; }
+.plot-card h3 {
+  font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+  line-height: 1.16;
+  font-weight: 690;
+  letter-spacing: -.037em;
+}
+.plot-card figcaption p, .plot-note { color: var(--muted); font-size: 12px; line-height: 1.39; }
+.plot-card figcaption p { margin-top: 3px; }
+.plot-legend { display: flex; flex-wrap: wrap; gap: 5px 13px; margin-bottom: 7px; }
+.plot-legend > span { display: flex; gap: 5px; align-items: center; color: #43594b; font-size: 11px; }
+.plot-fill { display: inline-block; flex: none; background: #507f60; height: 10px; border-radius: 0 3px 3px 0; }
+.plot-fill.series-1 { background: #7e6aaa; }
+.plot-legend .plot-fill { width: 9px; height: 9px; border-radius: 2px; }
+.plot-rows { display: grid; gap: 7px; }
+.plot-row, .plot-axis {
+  display: grid;
+  align-items: center;
+  grid-template-columns: var(--plot-label) var(--plot-graph);
+  gap: var(--plot-gap);
+}
+.plot-row-link {
+  min-width: 0;
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.22;
+  font-weight: 660;
+  overflow-wrap: anywhere;
+}
+.plot-row-link:hover { text-decoration: underline; color: var(--green); }
+.plot-row-link small { display: block; margin-top: 3px; color: var(--muted); font: 11px/1.2 var(--mono); }
+.plot-bars { display: grid; min-width: 0; gap: 2px; }
+.plot-bar { display: grid; grid-template-columns: minmax(0, 1fr) var(--plot-value); align-items: center; gap: 6px; }
+.plot-track {
+  display: flex;
+  align-items: center;
+  height: 15px;
+  border-inline: 1px solid #dce5d9;
+  background: repeating-linear-gradient(
+    to right, #edf3ea 0 calc(25% - 1px), #dce5d9 calc(25% - 1px) 25%
+  );
+}
+.is-stacked .plot-fill:not(:last-child) { border-radius: 0; }
+.plot-value { text-align: right; white-space: nowrap; font: 600 12px/1.15 var(--mono); }
+.plot-axis { margin-top: 5px; color: var(--muted); font: 10px/1.2 var(--mono); }
+.plot-axis > div {
+  position: relative;
+  height: 1.2em;
+  margin-right: calc(var(--plot-value) + 6px);
+}
+.plot-axis > div > span { position: absolute; white-space: nowrap; }
+.plot-axis > div > span:first-child { left: 0; }
+.plot-axis > div > span:nth-child(2) { left: 25%; transform: translateX(-50%); }
+.plot-axis > div > span:nth-child(3) { left: 50%; transform: translateX(-50%); }
+.plot-axis > div > span:nth-child(4) { left: 75%; transform: translateX(-50%); }
+.plot-axis > div > span:last-child { right: 0; }
+.plot-note { margin-top: 9px; }
+#result-rows { scroll-margin-top: 14px; }
 
 .toolbar { display: flex; align-items: stretch; gap: 9px; padding-bottom: 12px; }
 .search-box, .select-box {
@@ -509,6 +592,7 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
   .overview strong { font-size: 21px; }
   .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .detail-content { max-width: calc(100vw - 40px); }
+  .plot-deck { grid-template-columns: 1fr; gap: 9px; }
 }
 @media (max-width: 640px) {
   .wrap { width: calc(100% - 30px); }
@@ -535,8 +619,16 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
   .workspace { padding-top: 24px; }
   .workspace h2, .method h2 { font-size: 1.7rem; }
   .row-count { font-size: 11px; }
+  .workspace-actions { gap: 2px 8px; }
+  .table-jump { font-size: 10.5px; }
   .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
   .tab { padding: 8px 6px 8px 8px; gap: 3px; font-size: 12px; }
+  .plot-card { --plot-value: 2.85rem; --plot-gap: 6px; padding: 13px 11px 11px; border-radius: 12px; }
+  .plot-deck:has(> .plot-card:only-child) .plot-card { --plot-label: minmax(102px, 1fr); }
+  .plot-row-link { font-size: 11.5px; }
+  .plot-value { font-size: 11px; }
+  .plot-track { height: 13px; }
+  .plot-fill { height: 8px; }
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .search-box { grid-column: 1 / -1; width: 100%; }
   .select-box { min-height: 37px; }
@@ -595,6 +687,7 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
   .method { margin-top: 24px; padding-top: 23px; }
 }
 @media (max-width: 410px) {
+  .plot-axis > div > span:nth-child(even) { visibility: hidden; }
   .method-grid { grid-template-columns: 1fr; gap: 7px; }
   .method-grid > div { padding: 12px; }
 }
@@ -670,10 +763,15 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
     <section class="workspace" id="tables" aria-labelledby="results-title">
       <div class="workspace-title">
         <h2 id="results-title">Таблицы замеров</h2>
-        <span id="row-count" class="row-count" role="status"></span>
+        <div class="workspace-actions">
+          <span id="row-count" class="row-count" role="status"></span>
+          <a class="table-jump" href="#result-rows">К строкам таблицы <span aria-hidden="true">↓</span></a>
+        </div>
       </div>
       <nav class="tabs" aria-label="Таблицы замеров"><a class="tab" href="#generation" data-tab="generation">Генерация картинок<span>19</span></a><a class="tab" href="#editing" data-tab="editing">Редактирование<span>9</span></a><a class="tab" href="#text" data-tab="text">Текстовые модели<span>10</span></a><a class="tab" href="#turbo" data-tab="turbo">Turbo LoRA A/B<span>5</span></a></nav>
 
+      <div class="plot-deck" data-plots="generation"><figure class="plot-card"><figcaption><h3>Первый и прогретый кадр</h3><p>Около 1 Мп · 10.09.2026</p></figcaption><div class="plot-legend"><span><i class="plot-fill series-0" aria-hidden="true"></i>Первый кадр</span><span><i class="plot-fill series-1" aria-hidden="true"></i>После прогрева</span></div><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#anima-old-8" data-row="anima-old-8">Anima Turbo v1.1</a><div class="plot-bars"><div class="plot-bar" title="Первый кадр"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:24.06250%"></i></span><span class="plot-value">7,7<span class="sr-only"> Первый кадр</span></span></div><div class="plot-bar" title="После прогрева"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:6.25000%"></i></span><span class="plot-value">2<span class="sr-only"> После прогрева</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#nova-28" data-row="nova-28">Nova Anime XL IL v1.9</a><div class="plot-bars"><div class="plot-bar" title="Первый кадр"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:44.37500%"></i></span><span class="plot-value">14,2<span class="sr-only"> Первый кадр</span></span></div><div class="plot-bar" title="После прогрева"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:19.06250%"></i></span><span class="plot-value">6,1<span class="sr-only"> После прогрева</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#krea-8" data-row="krea-8">Krea 2 Turbo</a><div class="plot-bars"><div class="plot-bar" title="Первый кадр"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:90.93750%"></i></span><span class="plot-value">29,1<span class="sr-only"> Первый кадр</span></span></div><div class="plot-bar" title="После прогрева"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:27.50000%"></i></span><span class="plot-value">8,8<span class="sr-only"> После прогрева</span></span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>8</span><span>16</span><span>24</span><span>32 с</span></div></div><p class="plot-note">Первый кадр включает загрузку весов и рендер.</p></figure><figure class="plot-card"><figcaption><h3>Размер сборки на диске</h3><p>Генерация · четыре установленных сборки</p></figcaption><div class="plot-legend"><span><i class="plot-fill series-0" aria-hidden="true"></i>Основные веса</span><span><i class="plot-fill series-1" aria-hidden="true"></i>Остальные файлы</span></div><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#anima-q4-8" data-row="anima-q4-8">Anima Turbo v1.1<small>Q4_K_M</small></a><div class="plot-bars"><div class="plot-bar is-stacked" title="Основные веса 1,29 ГиБ, Остальные файлы 1,35 ГиБ"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:3.22332%"></i><i class="plot-fill series-1" style="width:3.36659%"></i></span><span class="plot-value">2,64<span class="sr-only"> Основные веса 1,29 ГиБ, Остальные файлы 1,35 ГиБ</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#moss-wide-8" data-row="moss-wide-8">MOSS-Image SFT<small>INT8 + 8-step LoRA</small></a><div class="plot-bars"><div class="plot-bar is-stacked" title="Основные веса 5,04 ГиБ, Остальные файлы 8,26 ГиБ"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:12.60475%"></i><i class="plot-fill series-1" style="width:20.64970%"></i></span><span class="plot-value">13,3<span class="sr-only"> Основные веса 5,04 ГиБ, Остальные файлы 8,26 ГиБ</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#krea-8" data-row="krea-8">Krea 2 Turbo<small>FP8</small></a><div class="plot-bars"><div class="plot-bar is-stacked" title="Основные веса 12,24 ГиБ, Остальные файлы 5,12 ГиБ"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:30.59798%"></i><i class="plot-fill series-1" style="width:12.79701%"></i></span><span class="plot-value">17,36<span class="sr-only"> Основные веса 12,24 ГиБ, Остальные файлы 5,12 ГиБ</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#h3-int8-gen" data-row="h3-int8-gen">MiniMax H3 Image<small>INT8 ConvRot</small></a><div class="plot-bars"><div class="plot-bar is-stacked" title="Основные веса 19,54 ГиБ, Остальные файлы 15,7 ГиБ"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:48.84627%"></i><i class="plot-fill series-1" style="width:39.24511%"></i></span><span class="plot-value">35,24<span class="sr-only"> Основные веса 19,54 ГиБ, Остальные файлы 15,7 ГиБ</span></span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>10</span><span>20</span><span>30</span><span>40 ГиБ</span></div></div><p class="plot-note">В комплект входят нужные энкодеры, VAE и LoRA.</p></figure></div><div class="plot-deck" data-plots="editing"><figure class="plot-card"><figcaption><h3>Qwen-Image 2.1 · время правки</h3><p>Один набор задач и один референс · около 1 Мп</p></figcaption><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#q21-edit-25" data-row="q21-edit-25">25 шагов · CFG 1</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:36.25000%"></i></span><span class="plot-value">14,5</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#q21-edit-40-c1" data-row="q21-edit-40-c1">40 шагов · CFG 1</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:51.50000%"></i></span><span class="plot-value">20,6</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#q21-edit-40-c3" data-row="q21-edit-40-c3">40 шагов · CFG 3</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:93.75000%"></i></span><span class="plot-value">37,5</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#q21-edit-4" data-row="q21-edit-4">Viggle · 4 шага</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:16.00000%"></i></span><span class="plot-value">6,4</span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>10</span><span>20</span><span>30</span><span>40 с</span></div></div><p class="plot-note">Сравниваются прогретые прогоны. Turbo LoRA использовалась в режиме Viggle.</p></figure></div><div class="plot-deck" data-plots="text"><figure class="plot-card"><figcaption><h3>Qwen3.8-Flash-Next IQ3_S</h3><p>Скорость декода в трёх задачах · по 384 выходных токена</p></figcaption><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#flash-nov-code" data-row="flash-nov-code">Код<small>46 токенов на входе</small></a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:96.35000%"></i></span><span class="plot-value">77,08</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#flash-nov-story" data-row="flash-nov-story">Рассказ<small>50 токенов на входе</small></a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:80.40000%"></i></span><span class="plot-value">64,32</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#flash-nov-long" data-row="flash-nov-long">Длинный контекст<small>67 060 токенов на входе</small></a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:72.82500%"></i></span><span class="plot-value">58,26</span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>20</span><span>40</span><span>60</span><span>80 ток/с</span></div></div></figure><figure class="plot-card"><figcaption><h3>Inkling 2 Mini SQ-10</h3><p>Пиковая память при коротком и длинном входе</p></figcaption><div class="plot-legend"><span><i class="plot-fill series-0" aria-hidden="true"></i>RAM</span><span><i class="plot-fill series-1" aria-hidden="true"></i>VRAM</span></div><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#inkling-short" data-row="inkling-short">45 токенов</a><div class="plot-bars"><div class="plot-bar" title="RAM"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:11.65625%"></i></span><span class="plot-value">1,86<span class="sr-only"> RAM</span></span></div><div class="plot-bar" title="VRAM"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:75.57500%"></i></span><span class="plot-value">12,09<span class="sr-only"> VRAM</span></span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#inkling-long" data-row="inkling-long">60 046 токенов</a><div class="plot-bars"><div class="plot-bar" title="RAM"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-0" style="width:12.13125%"></i></span><span class="plot-value">1,94<span class="sr-only"> RAM</span></span></div><div class="plot-bar" title="VRAM"><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:83.25625%"></i></span><span class="plot-value">13,32<span class="sr-only"> VRAM</span></span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>4</span><span>8</span><span>12</span><span>16 ГиБ</span></div></div><p class="plot-note">RAM процесса, VRAM сверх фона карты.</p></figure></div><div class="plot-deck" data-plots="turbo"><figure class="plot-card"><figcaption><h3>Во сколько раз быстрее с Turbo LoRA</h3><p>Для каждой пары свой контроль без LoRA</p></figcaption><div class="plot-rows"><div class="plot-row"><a class="plot-row-link" href="#moss-4-ab" data-row="moss-4-ab">MOSS · 4 шага</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:88.66935%"></i></span><span class="plot-value">17,7×</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#moss-8-ab" data-row="moss-8-ab">MOSS · 8 шагов</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:51.37850%"></i></span><span class="plot-value">10,3×</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#anima-ab" data-row="anima-ab">Hassaku Anima · 8 шагов</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:25.65217%"></i></span><span class="plot-value">5,1×</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#q21-gen-ab" data-row="q21-gen-ab">Qwen 2.1 · генерация</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:16.15385%"></i></span><span class="plot-value">3,2×</span></div></div></div><div class="plot-row"><a class="plot-row-link" href="#q21-edit-ab" data-row="q21-edit-ab">Qwen 2.1 · правки</a><div class="plot-bars"><div class="plot-bar" title=""><span class="plot-track" aria-hidden="true"><i class="plot-fill series-1" style="width:11.32812%"></i></span><span class="plot-value">2,3×</span></div></div></div></div><div class="plot-axis" aria-hidden="true"><span></span><div><span>0</span><span>5</span><span>10</span><span>15</span><span>20 ×</span></div></div><p class="plot-note">Каждая полоса сравнивает два пресета одной модели. Шаги, CFG и сэмплер могут различаться.</p></figure></div>
+      <div id="result-rows"></div>
       <div class="toolbar" id="toolbar" hidden>
         <label class="search-box">
           <span class="search-icon" aria-hidden="true"></span>
@@ -757,6 +855,7 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
     },
   ]));
   const tabs = Array.from(document.querySelectorAll("[data-tab]"));
+  const plotDecks = document.querySelectorAll("[data-plots]");
   const toolbar = document.querySelector("#toolbar");
   const search = document.querySelector("#model-search");
   const status = document.querySelector("#status-filter");
@@ -814,6 +913,7 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
     if (!panels.has(id)) return;
     active = id;
     for (const [key, view] of panels) view.panel.hidden = key !== id;
+    for (const deck of plotDecks) deck.hidden = deck.dataset.plots !== id;
     for (const tab of tabs) {
       if (tab.dataset.tab === id) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");

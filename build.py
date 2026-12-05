@@ -5,6 +5,7 @@ import json
 import math
 import re
 from copy import deepcopy
+from dataclasses import dataclass
 from datetime import date
 from functools import partial
 from html import escape
@@ -387,6 +388,147 @@ def hero_bars(runs, locale):
     return "".join(bars)
 
 
+@dataclass(frozen=True)
+class PlotRow:
+    run_id: str
+    label: str
+    values: tuple[float, ...]
+    detail: str = ""
+    accent: bool = False
+
+
+def plot(title, context, rows, unit, increment, locale, *, legend=(), note="", stacked=False, places=2):
+    largest = max(sum(row.values) if stacked else max(row.values) for row in rows)
+    step = max(increment, math.ceil(largest / (4 * increment)) * increment)
+    ceiling = 4 * step
+    ticks = [locale.number(step * index, 0) for index in range(5)]
+    ticks[-1] += f" {unit}"
+    legend_html = "".join(
+        f'<span><i class="plot-fill series-{index}" aria-hidden="true"></i>{h(label)}</span>'
+        for index, label in enumerate(legend)
+    )
+    rows_html = []
+    for row in rows:
+        bars = []
+        values = (sum(row.values),) if stacked else row.values
+        for index, value in enumerate(values):
+            parts = row.values if stacked else (value,)
+            segments = "".join(
+                f'<i class="plot-fill series-{part_index if stacked else index + int(row.accent)}"'
+                f' style="width:{part / ceiling:.5%}"></i>'
+                for part_index, part in enumerate(parts)
+            )
+            detail = ""
+            if stacked:
+                detail = ", ".join(f"{label} {locale.number(part, places)} {unit}"
+                                   for label, part in zip(legend, parts))
+            elif legend:
+                detail = legend[index]
+            total = locale.number(value, places) + ("×" if unit == "×" else "")
+            spoken_detail = f'<span class="sr-only"> {h(detail)}</span>' if detail else ""
+            layout = " is-stacked" if stacked else ""
+            bars.append(
+                f'<div class="plot-bar{layout}" title="{h(detail)}">'
+                f'<span class="plot-track" aria-hidden="true">{segments}</span>'
+                f'<span class="plot-value">{total}{spoken_detail}</span>'
+                '</div>'
+            )
+        label = f'<a class="plot-row-link" href="#{row.run_id}" data-row="{row.run_id}">{h(row.label)}{secondary(row.detail)}</a>'
+        rows_html.append(f'<div class="plot-row">{label}<div class="plot-bars">{"".join(bars)}</div></div>')
+
+    axis = "".join(f"<span>{h(tick)}</span>" for tick in ticks)
+    return (
+        f'<figure class="plot-card"><figcaption><h3>{h(title)}</h3><p>{h(context)}</p></figcaption>'
+        + (f'<div class="plot-legend">{legend_html}</div>' if legend else "")
+        + f'<div class="plot-rows">{"".join(rows_html)}</div>'
+        + f'<div class="plot-axis" aria-hidden="true"><span></span><div>{axis}</div></div>'
+        + (f'<p class="plot-note">{h(note)}</p>' if note else "")
+        + '</figure>'
+    )
+
+
+def chart_decks(data, runs, locale):
+    def name(run_id):
+        return data["models"][runs[run_id]["model"]]["name"]
+
+    seconds = locale("с")
+    gibibytes = locale("ГиБ")
+    start = ["anima-old-8", "nova-28", "krea-8"]
+    disk = [
+        ("anima-q4-8", "Q4_K_M"), ("moss-wide-8", "INT8 + 8-step LoRA"),
+        ("krea-8", "FP8"), ("h3-int8-gen", "INT8 ConvRot"),
+    ]
+    disk_rows = []
+    for run_id, detail in disk:
+        run = runs[run_id]
+        base, total = sizes(run, data["models"][run["model"]])
+        disk_rows.append(PlotRow(run_id, name(run_id), (base / GIB, (total - base) / GIB), detail))
+
+    edits = [
+        ("q21-edit-25", "25 шагов · CFG 1"), ("q21-edit-40-c1", "40 шагов · CFG 1"),
+        ("q21-edit-40-c3", "40 шагов · CFG 3"), ("q21-edit-4", "Viggle · 4 шага"),
+    ]
+    flash = [
+        ("flash-nov-code", "Код"), ("flash-nov-story", "Рассказ"),
+        ("flash-nov-long", "Длинный контекст"),
+    ]
+    labels = {
+        "moss-4-ab": "MOSS · 4 шага", "moss-8-ab": "MOSS · 8 шагов",
+        "q21-gen-ab": "Qwen 2.1 · генерация", "q21-edit-ab": "Qwen 2.1 · правки",
+        "anima-ab": "Hassaku Anima · 8 шагов",
+    }
+    ratios = sorted(
+        (PlotRow(pair["id"], locale(labels[pair["id"]]),
+                 (runs[pair["base"]]["warm"] / runs[pair["turbo"]]["warm"],), accent=True)
+         for pair in data["comparisons"] if pair["id"] in labels),
+        key=lambda row: row.values[0], reverse=True,
+    )
+    decks = {
+        "generation": [
+            plot(locale("Первый и прогретый кадр"),
+                 f"{locale('Около 1 Мп')} · {locale.date(runs[start[0]]['date'])}",
+                 [PlotRow(run_id, name(run_id), (runs[run_id]["first"], runs[run_id]["warm"])) for run_id in start],
+                 seconds, 2, locale, legend=(locale("Первый кадр"), locale("После прогрева")),
+                 note=locale("Первый кадр включает загрузку весов и рендер.")),
+            plot(locale("Размер сборки на диске"), locale("Генерация · четыре установленных сборки"),
+                 disk_rows, gibibytes, 5, locale, stacked=True,
+                 legend=(locale("Основные веса"), locale("Остальные файлы")),
+                 note=locale("В комплект входят нужные энкодеры, VAE и LoRA.")),
+        ],
+        "editing": [
+            plot(locale("Qwen-Image 2.1 · время правки"),
+                 locale("Один набор задач и один референс · около 1 Мп"),
+                 [PlotRow(run_id, locale(label), (runs[run_id]["warm"],), accent=runs[run_id]["mode"] == "lora")
+                  for run_id, label in edits],
+                 seconds, 5, locale, note=locale("Сравниваются прогретые прогоны. Turbo LoRA использовалась в режиме Viggle.")),
+        ],
+        "text": [
+            plot("Qwen3.8-Flash-Next IQ3_S",
+                 locale("Скорость декода в трёх задачах · по 384 выходных токена"),
+                 [PlotRow(run_id, locale(label), (runs[run_id]["tps"],),
+                          locale("{n} токенов на входе").format(n=locale.number(runs[run_id]["promptTokens"], 0)))
+                  for run_id, label in flash],
+                 locale("ток/с"), 5, locale),
+            plot("Inkling 2 Mini SQ-10", locale("Пиковая память при коротком и длинном входе"),
+                 [PlotRow(run_id, locale("{n} токенов").format(n=locale.number(runs[run_id]["promptTokens"], 0)),
+                          (runs[run_id]["ramPeak"], runs[run_id]["vramPeak"]))
+                  for run_id in ("inkling-short", "inkling-long")],
+                 gibibytes, 1, locale, legend=(locale("RAM"), locale("VRAM")),
+                 note=locale("RAM процесса, VRAM сверх фона карты.")),
+        ],
+        "turbo": [
+            plot(locale("Во сколько раз быстрее с Turbo LoRA"),
+                 locale("Для каждой пары свой контроль без LoRA"),
+                 ratios, "×", 1, locale, places=1,
+                 note=locale("Каждая полоса сравнивает два пресета одной модели. Шаги, CFG и сэмплер могут различаться.")),
+        ],
+    }
+    return "".join(
+        f'<div class="plot-deck" data-plots="{section}">{"".join(cards)}</div>'
+        for section, cards in decks.items()
+    )
+
+
 def build(data, locale):
     run_by_id = validation(data)
     grouped = {section: [] for section in SECTIONS}
@@ -419,6 +561,7 @@ def build(data, locale):
         "archive": str(archive),
         "pairs": str(len(data["comparisons"])),
         "nav": nav,
+        "plots": chart_decks(data, run_by_id, locale),
         "tables": "".join(table(section, rows, locale) for section, rows in grouped.items()),
     }
     template = (ROOT / "src/page.template").read_text(encoding="utf-8")
