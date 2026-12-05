@@ -1,0 +1,416 @@
+{
+  "terms": {
+    "Нет замера": "No measurement",
+    "Генерация картинок": "Image generation",
+    "Редактирование": "Image editing",
+    "Текстовые модели": "Text models",
+    "Turbo LoRA A/B": "Turbo LoRA A/B",
+    "На диске": "On disk",
+    "Архив": "Archive",
+    "Без Turbo LoRA": "No Turbo LoRA",
+    "Turbo в модели": "Built-in Turbo",
+    "С Turbo LoRA": "Turbo LoRA",
+    "Модель": "Model",
+    "Формат и квант": "Format and quant",
+    "Загрузка, с": "Load, s",
+    "Пик RAM, ГиБ": "Peak RAM, GiB",
+    "Пик VRAM, ГиБ": "Peak VRAM, GiB",
+    "Веса, ГиБ": "Weights, GiB",
+    "Комплект, ГиБ": "Full setup, GiB",
+    "Источник": "Source",
+    "Ускорение": "Speedup",
+    "Режим": "Mode",
+    "Размер кадра": "Resolution",
+    "Шаги": "Steps",
+    "Кадр, с": "Render, s",
+    "Правка, с": "Edit, s",
+    "Тип правки": "Edit type",
+    "Реф.": "Refs",
+    "Ток/с": "Tok/s",
+    "TTFT, с": "TTFT, s",
+    "Токенов на входе": "Input tokens",
+    "Движок": "Runtime",
+    "Без LoRA, с": "No LoRA, s",
+    "С LoRA, с": "With LoRA, s",
+    "Шаги без / с": "Steps, no / with",
+    "Turbo LoRA": "Turbo LoRA",
+    "Δ RAM, ГиБ": "Δ RAM, GiB",
+    "Δ VRAM, ГиБ": "Δ VRAM, GiB",
+    "снимок": "snapshot",
+    "после загрузки": "after loading",
+    "Свободно {size} МиБ": "{size} MiB free",
+    "Кадр целиком · {time} с": "First render · {time} s",
+    "Дата замера": "Run date",
+    "Железо": "Hardware",
+    "Среда": "Runtime",
+    "сила": "strength",
+    "отдельный прогон": "single run",
+    "Запросов": "Requests",
+    "Записанные проходы": "Recorded runs",
+    "Свободная VRAM после загрузки": "Free VRAM after loading",
+    "МиБ по журналу Strata": "MiB in the Strata log",
+    "Дополнительные веса": "Additional weights",
+    "Кадр": "Resolution",
+    "Покрытие": "Samples",
+    "Формула": "Calculation",
+    "время без LoRA ÷ время с LoRA": "time without LoRA ÷ time with LoRA",
+    "ГБ RAM": "GB RAM",
+    "ГиБ": "GiB",
+    "с": "s",
+    "Без LoRA": "No LoRA",
+    "DMD 8-step": "DMD 8-step",
+    "Turbo 4-step": "Turbo 4-step",
+    "{n} шага": "{n} steps",
+    "{n} шагов": "{n} steps",
+    "Адаптер из рабочего журнала": "Adapter from the ComfyUI log",
+    "Identity Edit v1.2 r128": "Identity Edit v1.2 r128",
+    "Локальные замеры генерации, правок и LLM на RTX 5070 Ti. Скорость, память, размеры весов и сравнение Turbo LoRA.": "Local benchmarks for image generation, image editing, and LLMs on an RTX 5070 Ti. Speed, memory, disk footprint, and Turbo LoRA comparisons.",
+    "Замеры локальных моделей · RTX 5070 Ti": "Local model benchmarks · RTX 5070 Ti",
+    "К таблицам": "Skip to results",
+    "Стенд моделей": "Model benchmarks",
+    "Как замеряли": "Methodology",
+    "RTX 5070 Ti · 16 ГБ VRAM": "RTX 5070 Ti · 16 GB VRAM",
+    "Замеры локальных моделей": "Local model benchmarks",
+    "Время загрузки, скорость работы, RAM, VRAM и размер весов.": "Load times, inference speed, memory use, and how much disk space the weights take.",
+    "32–64 ГБ RAM": "32–64 GB RAM",
+    "Повтор промпта · 1024 × 1024": "Repeated prompt · 1024 × 1024",
+    "Время генерации с Turbo LoRA и без неё": "Render times with and without a Turbo LoRA",
+    "Один сид. Шаги и CFG менялись.": "Same seed. Step count and CFG varied.",
+    "Рабочие 8-step прогоны с запуском энкодера": "8-step runs with encoder activity took",
+    "К сравнению": "Compare runs",
+    "Состав базы замеров": "Benchmark coverage",
+    "Строк с замерами": "Benchmark records",
+    "Строк в архиве": "Archived records",
+    "Пар Turbo A/B": "Turbo A/B pairs",
+    "Таблицы замеров": "Benchmark results",
+    "Поиск по модели": "Search models",
+    "Модель, квант или LoRA": "Model, quant, or LoRA",
+    "Наличие модели": "Model availability",
+    "Все статусы": "All statuses",
+    "Режим ускорения": "Acceleration mode",
+    "Все режимы": "All modes",
+    "Сортировка": "Sort",
+    "Порядок в отчёте": "Report order",
+    "Сбросить": "Reset",
+    "Строк с такими фильтрами нет": "No matching records",
+    "Сбросить фильтры": "Reset filters",
+    "Нет сопоставимого замера. Нажмите на название модели, чтобы открыть настройки и источники.": "No comparable measurement. Select a model name to see its settings and sources.",
+    "Как читать замеры": "How to read the results",
+    "Холодная загрузка": "Cold load",
+    "От старта загрузки выгруженной модели до готовности. Время первого кадра включает рендер и отмечено отдельно. Состояние файлового кэша Windows в старых замерах могло различаться.": "From the start of loading an unloaded model until it is ready. First-render times include inference and are labeled separately. The Windows file cache could have differed across older runs.",
+    "Кадры и токены": "Images and tokens",
+    "Для изображений показано время всего графа. Где известно, указано, был ли это повтор промпта, среднее по серии или проход с запуском энкодера. TTFT — время до первого фрагмента ответа, ток/с — скорость декода.": "Image times cover the full workflow. Labels identify repeated prompts, averages across runs, and runs with encoder activity where recorded. TTFT measures time to the first response chunk. Tok/s measures decode throughput.",
+    "RAM и VRAM": "RAM and VRAM",
+    "RAM процесса, занятость всей системы, VRAM всей карты и прирост над фоном подписаны отдельно. Разовые снимки видны под основным значением или в деталях. Сопоставимые пики дают разницу в A/B.": "Memory readings distinguish process RAM, total system RAM use, total GPU use, and GPU use above baseline. Snapshots appear below the main value or in the row details. A/B deltas require comparable peak measurements.",
+    "Вес на диске": "Disk footprint",
+    "ГиБ = 1 073 741 824 байта. Веса — основной файл или шарды. Комплект включает необходимые энкодеры, VAE и адаптеры, если их объём известен. Знак ≈ указывает на округление источника.": "One GiB is 1,073,741,824 bytes. The weights column covers the main file or shards. Full setup includes the required encoders, VAE, and adapters when their sizes are known. The ≈ symbol marks a rounded source value.",
+    "Ускорение считается делением времени без адаптера на время с ним. Пары используют один чекпоинт, задачу и размер кадра. Изменения CFG и сэмплера указаны в деталях пары.": "Speedup is time without the adapter divided by time with it. Each pair uses the same checkpoint, task, and resolution. The row details list changes in CFG and sampler.",
+    "Сюда попали замеры конфигураций с удалёнными или отсутствующими в локальном наборе весами. Дата, среда, сохранённый журнал и ссылка на файл издателя, где он доступен, находятся в строке замера.": "Archive records cover configurations whose exact files were removed or are missing from the current local setup. Each row includes the run date, runtime, saved log, and the publisher's file link when available.",
+    "Срез на": "Data as of",
+    "Наверх": "Back to top"
+  },
+  "sources": {
+    "moss-wide": {
+      "title": "MOSS · wide shot",
+      "note": "Six completed renders in the ComfyUI log. Seeds and graphs were checked against render_moss_turbo_trial.py and the saved workflows."
+    },
+    "moss-manual": {
+      "title": "MOSS · memory probe",
+      "note": "12.204 s and peak_device_used_bytes = 15,606,354,352. The value is the largest recorded snapshot of total CUDA-device memory in use."
+    },
+    "moss-working": {
+      "title": "MOSS · 8-step runs in the ComfyUI log",
+      "note": "November 30 at 18:03:45, 18:04:13, 18:04:44, and 18:05:21 local time. All four jobs show MOSSImageTEModel_, 168 patches on MOSSImage, 8/8 sampling steps, and full workflow time."
+    },
+    "moss-weights": {
+      "title": "MOSS · required files",
+      "note": "File sizes were checked on disk. The setup size includes the text encoder and VAE."
+    },
+    "moss-4": {
+      "title": "akhaliq · MOSS 4-step v2.0",
+      "note": "The installed adapter is 1,189,176,752 bytes."
+    },
+    "moss-8": {
+      "title": "lodestones · MOSS 8-step DMD",
+      "note": "The run used moss_image_sft_8step_dmd_lodestones.safetensors, 1,189,176,800 bytes."
+    },
+    "fast": {
+      "title": "Fast image model benchmark · September 10",
+      "note": "Archived ComfyUI report with first and warmed renders. The report rounds the Anima and Nova file sizes."
+    },
+    "krea": {
+      "title": "Comfy-Org · Krea 2 Turbo FP8",
+      "note": "DiT, encoder, and VAE file sizes were checked against the local setup."
+    },
+    "krea-clean": {
+      "title": "Krea 2 Turbo · eight warmed renders",
+      "note": "The krea2_clean log records a separate warm-up and eight renders at 8.8–9.9 s, averaging 9.4 s. model-bench-results.md specifies about 1 MP."
+    },
+    "anima-gguf": {
+      "title": "Anima Q4 · isolated run",
+      "note": "The log shows 21.81 s for the first image. prompt.json confirms 512 × 512, 8 steps, CFG 1, and the three weight files."
+    },
+    "anima-weights": {
+      "title": "vanes430 · Anima Turbo v1.1 GGUF",
+      "note": "DiT and Qwen3 0.6B sizes come from the verified download manifest. The VAE size was checked on disk."
+    },
+    "anima-adapter": {
+      "title": "TURBO for ANIMA · v2.9",
+      "note": "The September report identifies v2.9. The exact size and strength of the LoRA were unrecorded."
+    },
+    "q21-sep21": {
+      "title": "Qwen 2.1 · Comfy Bench log",
+      "note": "Averages over eight generation tasks. Timed from execution_start to execution_success after a separate warm-up."
+    },
+    "q21-sep23": {
+      "title": "Qwen 2.1 · Turbo LoRA and editing",
+      "note": "The September 23 report records averages for the text-to-image and editing suites with Viggle v0.1, alongside CFG controls."
+    },
+    "q21-weights": {
+      "title": "Comfy-Org · Qwen-Image 2.1 INT8",
+      "note": "The main INT8 checkpoint was removed on October 8. Its file listing gives 7.26 GB. The old graph and current files identify the encoder and VAE."
+    },
+    "viggle-r64": {
+      "title": "Viggle · 4-step r64",
+      "note": "The publisher's current pointer lists 339,832,808 bytes. The September copy's hash is unavailable, so the setup size is approximate."
+    },
+    "krea-edit": {
+      "title": "Krea 2 Identity Edit · seven tasks",
+      "note": "Average across seven edits using one input image. The saved workflow in removed-20260922 specifies Identity Edit v1.2 r128 and CFG 1."
+    },
+    "fibo": {
+      "title": "FIBO 2 · editing tests",
+      "note": "Timing is from the October 26 local report; the three file sizes were checked on disk. The saved Fibo Turbo Edit workflow specifies four steps."
+    },
+    "edit-2511": {
+      "title": "Qwen Edit 2511 · archived setup",
+      "note": "An archived setup report for the Lightning BF16 workflow. The FP8 checkpoint and adapter were already missing when checked on September 21."
+    },
+    "h3-w4": {
+      "title": "H3 Image W4A8 · migration report",
+      "note": "Raw times, series, and resolutions were checked against RESULTS.md and the queued API graphs. The W4A8 weights were removed on November 11 after the switch to INT8."
+    },
+    "h3-int8": {
+      "title": "H3 Image INT8 · verification render",
+      "note": "int8-smoke-request confirms six steps, CFG 1, zero references, and 2048 × 2048."
+    },
+    "qwen4": {
+      "title": "Strata · local Qwen4 Q5 run",
+      "note": "The SSE client timestamps the first and last response chunks. Decode rate is (tokens − 1) divided by that interval. RAM is total system use sampled after each request."
+    },
+    "flash": {
+      "title": "Strata · local Flash-Next IQ3_S run",
+      "note": "The same four short requests as Qwen4. System RAM was sampled after each response. The log also gives free VRAM after load."
+    },
+    "flash-nov-code": {
+      "title": "Flash-Next IQ3_S · coding task",
+      "note": "46 input tokens and 384 output tokens. The SSE client recorded 0.639 s to the first chunk and 77.08 tok/s."
+    },
+    "flash-nov-story": {
+      "title": "Flash-Next IQ3_S · short story",
+      "note": "50 input tokens and 384 output tokens. TTFT was 0.963 s and decode was 64.32 tok/s."
+    },
+    "flash-nov-long": {
+      "title": "Flash-Next IQ3_S · long context",
+      "note": "67,060 input tokens and 384 output tokens. TTFT was 32.256 s and decode was 58.26 tok/s."
+    },
+    "inkling": {
+      "title": "Inkling SQ-10 · memory telemetry",
+      "note": "Peak RAM is the process's peak working set. Peak VRAM is the maximum nvidia-smi reading minus the pre-run baseline. File size is from the publisher's model card."
+    },
+    "lm-sep10": {
+      "title": "LM Studio · model load and GPU offload",
+      "note": "The September 10 report lists model load time, warm TTFT, and VRAM use by offload setting. The Qwen3.6 weights were removed on October 19."
+    },
+    "lm-sep16": {
+      "title": "LM Studio · Qwen 27B and 35B",
+      "note": "September 16 test with the same prompt and JSON Schema. The report gives VRAM figures with unspecified units and peak measurement method."
+    }
+  },
+  "models": {
+    "qwen-edit-2511": { "reportedWeight": "19 GB in report" }
+  },
+  "runs": {
+    "moss-wide-50": {
+      "variant": "Wide shot", "timingLabel": "Repeated prompt",
+      "note": "Seed 98211, the second render in this mode. Euler/simple with Skip Layer Guidance on layer 22."
+    },
+    "moss-wide-4": {
+      "variant": "Wide shot", "timingLabel": "Repeated prompt",
+      "note": "Seed 98211, the second render in this mode. The first render on seed 424242 took 5.38 s. The run uses workflow caching and repeats the same conditioning."
+    },
+    "moss-wide-8": {
+      "variant": "Wide shot", "timingLabel": "Repeated prompt",
+      "note": "Seed 98211, the second render in this mode. The isolated test reused the same prompt across modes with workflow caching enabled. Eight steps preserved faces better in this wide shot."
+    },
+    "moss-8-working": {
+      "variant": "ComfyUI log · 8 steps", "adapter": "168 patches in log",
+      "timingLabel": "With encoder activity",
+      "note": "Full workflow time for four completed jobs with MOSS text encoder activity. These log entries give the step count and patch count. Resolution and the LoRA filename were unrecorded."
+    },
+    "moss-vram": {
+      "variant": "Manual prompt · café", "vramScope": "whole GPU, CUDA snapshots",
+      "note": "A dedicated memory probe. The full render took 12.204 s. The record does not specify warm-up state."
+    },
+    "krea-warm-series": {
+      "variant": "Eight-render series", "resolution": "≈ 1 MP", "timingLabel": "Mean · 8 frames",
+      "note": "A separate two-step warm-up preceded eight different tasks. The fastest render was 8.8 s and the slowest was 9.9 s. The report gives about 1 MP, with aspect ratio varying by task."
+    },
+    "krea-8": {
+      "variant": "Early run · about 1 MP", "resolution": "≈ 1 MP",
+      "note": "The September 10 summary reports 8.8 s with Euler/simple and batch 1. The 29.1 s cold render includes load and inference. The same summary records 17.9 s at about 2 MP."
+    },
+    "krea-8-2mp": {
+      "variant": "Early run · about 2 MP", "resolution": "≈ 2 MP",
+      "note": "From the same summary that records 8.8 s at about 1 MP. Euler/simple, batch 1."
+    },
+    "anima-old-8": {
+      "variant": "Original 2B checkpoint",
+      "note": "This setup was removed on September 16. The series also recorded 3.0 s at 1024 × 1536 and 4.9 s at 1536 × 1536."
+    },
+    "anima-q4-8": {
+      "variant": "First GGUF render",
+      "note": "One render in a new isolated process, including load and output. The log contains no warm render for Q4."
+    },
+    "nova-28": {
+      "note": "Nova was still on disk after the September cleanup. The exact checkpoint is missing from the current checkpoints folder. The same series recorded 8.9 s at 1024 × 1536."
+    },
+    "hassaku-base": {
+      "variant": "Armored portrait",
+      "note": "er_sde sampler. This archived run shares its test scenes with the other Anima fine-tunes."
+    },
+    "hassaku-dmd": {
+      "variant": "Armored portrait",
+      "note": "Euler/simple. The first run after enabling the LoRA took about 10 s, including weight patching and the render."
+    },
+    "hoseki-dmd": {
+      "variant": "Armored portrait",
+      "note": "Euler/simple. The saved series includes a result with the Turbo LoRA."
+    },
+    "q21-gen-25": {
+      "resolution": "≈ 1 MP",
+      "note": "Log average across eight tasks using one seed. Aspect ratio varied by task."
+    },
+    "q21-gen-4": {
+      "resolution": "≈ 1 MP",
+      "note": "Average from the archived text-to-image report. Individual render times are unavailable."
+    },
+    "q21-gen-40": {
+      "resolution": "≈ 1 MP",
+      "note": "Log average across eight tasks using one seed. Aspect ratio varied by task."
+    },
+    "h3-w4-gen": {
+      "variant": "Text in the image",
+      "note": "Single text_ru render in the extended series, with W4A8 weights and the 32B NVFP4 encoder. The setup size excludes the optional prompt enhancer."
+    },
+    "h3-int8-gen": {
+      "variant": "Verification after swapping weights",
+      "note": "A single verification render with the new INT8 weights. It uses a different task from the W4A8 run."
+    },
+    "q21-edit-25": {
+      "variant": "Edit suite · CFG 1", "resolution": "≈ 1 MP", "task": "Edit suite",
+      "note": "Average from the September 23 repeat. Tasks include glasses, background, clothing, camera angle, adding a badge, and object removal."
+    },
+    "q21-edit-4": {
+      "variant": "Edit suite · Viggle", "resolution": "≈ 1 MP", "task": "Edit suite",
+      "note": "Average from the benchmark report. The adapter handled simple edits. Camera-angle changes remained weak."
+    },
+    "q21-edit-40-c1": {
+      "variant": "Edit suite · CFG 1", "resolution": "≈ 1 MP", "task": "Edit suite",
+      "note": "CFG 1 control with more sampling steps."
+    },
+    "q21-edit-40-c3": {
+      "variant": "Edit suite · CFG 3", "resolution": "≈ 1 MP", "task": "Edit suite",
+      "note": "CFG 3 handled round glasses, stylization, and camera-angle changes better in this suite."
+    },
+    "krea-identity": {
+      "task": "Edit suite",
+      "note": "Identity Edit is the editing adapter. The saved results used v1.2. The current local adapter is v2."
+    },
+    "fibo-edit-1": {
+      "variant": "One reference image", "resolution": "≈ 1 MP", "task": "Full-frame edit",
+      "note": "The report rounds this to about 5 s per image for the full workflow. Warm-up state is unspecified."
+    },
+    "fibo-edit-2": {
+      "variant": "Two reference images", "resolution": "≈ 1 MP", "task": "Edit with image B",
+      "note": "The report rounds this to about 8 s per image with image B. The editing task differs from the single-reference run."
+    },
+    "h3-w4-edit": {
+      "variant": "Phone replacement", "task": "Object replacement",
+      "note": "Mean of the two repeat renders after the first in the series. The source report gives a median of 15.724 s across all three."
+    },
+    "qwen-2511-lightning": {
+      "task": "Prompt-based edit",
+      "note": "The archived note reports about 25 s per edit and 19 GB for the FP8 file. It gives no resolution or exact byte count. This run used a separate Lightning adapter."
+    },
+    "qwen4-short": {
+      "variant": "Short requests · 32,768-token window",
+      "ramSnapshotLabel": "whole system · highest of 4 post-response snapshots",
+      "loadStage": "Mode switch · 65.16 s",
+      "note": "Medians from four short requests. Weights are the two original shards. The runtime reads the converted trunk40 file and native pack. The separate 65.16 s reading covers a FavBar mode change through API readiness, including the service switch."
+    },
+    "flash-short": {
+      "variant": "Median of 4 short requests",
+      "ramSnapshotLabel": "whole system · highest of 4 post-response snapshots",
+      "note": "Medians from four requests. Weights are the two original IQ3_S shards. Standalone load time and the size of the complete runtime pack are unverified."
+    },
+    "flash-nov-code": {
+      "variant": "Code · 384 output tokens",
+      "note": "Warm Flash-Next IQ3_S streaming run with an uncached prefix. Decode rate was calculated from the interval between the first and last chunks."
+    },
+    "flash-nov-story": {
+      "variant": "Story · 384 output tokens",
+      "note": "Warm stream from the same November series, with an uncached prefix."
+    },
+    "flash-nov-long": {
+      "variant": "Long context · 384 output tokens",
+      "note": "Story after a long synthetic log, with an uncached prefix. The decode rate starts after the first chunk."
+    },
+    "inkling-short": {
+      "variant": "Short prompt · FP8 KV",
+      "ramScope": "process peak working set", "vramScope": "above GPU baseline",
+      "ramSnapshotLabel": "process · after loading", "vramSnapshotLabel": "above baseline · after loading",
+      "note": "384 tokens in 3.4135 s of decode. This probe used the original SQ-10 file. It was replaced with the SC117 build later that day."
+    },
+    "inkling-long": {
+      "variant": "Long prompt · FP8 KV",
+      "ramScope": "process peak working set", "vramScope": "above GPU baseline",
+      "ramSnapshotLabel": "process · after loading", "vramSnapshotLabel": "above baseline · after loading",
+      "note": "384 tokens in 7.2724 s of decode. Prefill took 28.97 s. A separate TTFT measurement is unavailable."
+    },
+    "q36-20": {
+      "variant": "HauhauCS Aggressive · GPU 0.20", "vramReported": "≈6 GB reported",
+      "note": "Cold model load was about 10 s in LM Studio. The first API request with JIT load took about 30 s. The report lists about 6 GB of VRAM for GPU 0.20, with the peak measurement method unspecified. The text-only setup uses one GGUF."
+    },
+    "q36-compare": {
+      "variant": "HauhauCS Aggressive · partial GPU offload", "vramReported": "13.4 GB reported",
+      "note": "The report lists 13.4 GB of VRAM with partial offload. The peak measurement method and the exact input length per model are unavailable."
+    },
+    "q38-27b": {
+      "variant": "RVN IQ3_M · full GPU offload", "vramReported": "12.7 GB reported",
+      "note": "The report lists 12.7 GB of VRAM with full offload. The test used a text request. The setup size excludes the optional mmproj."
+    }
+  },
+  "comparisons": {
+    "moss-4-ab": {
+      "label": "Wide shot · SFT INT8", "coverage": "Two seeds · second shown",
+      "note": "Same wide-shot prompt, 1024 × 1024, seed 98211. The base preset uses CFG 3 and SLG, while the four-step preset uses CFG 1. The result compares the complete presets."
+    },
+    "moss-8-ab": {
+      "label": "Wide shot · SFT INT8", "coverage": "Two seeds · second shown",
+      "note": "Same wide-shot prompt, 1024 × 1024, seed 98211. The base preset uses CFG 3 and SLG, while DMD uses CFG 1. Both timings reuse the prompt. The generation table also lists logged runs with encoder activity."
+    },
+    "q21-gen-ab": {
+      "label": "Generation · Q21 T2I", "coverage": "Averages from the report",
+      "note": "Both modes use CFG 1. The archived report notes weaker results with Turbo on the jumping scene and on faces in a crowd."
+    },
+    "q21-edit-ab": {
+      "label": "Editing · Q21 Edit", "coverage": "Averages from the report",
+      "note": "Both modes use CFG 1 and one reference. The archived report shows roughly 2.3× speedup on simple edits. Both modes struggled with the difficult camera-angle change."
+    },
+    "anima-ab": {
+      "label": "Portrait · Hassaku v1.3", "coverage": "Timing from the report",
+      "note": "Same set of subjects and 832 × 1216 resolution. The Turbo preset also changes the step count, CFG, and sampler."
+    }
+  }
+}

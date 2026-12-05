@@ -4,13 +4,14 @@ import argparse
 import json
 import math
 import re
+from copy import deepcopy
 from datetime import date
+from functools import partial
 from html import escape
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GIB = 1024 ** 3
-MISSING = '<span class="dash" aria-label="Нет замера">—</span>'
 
 SECTIONS = {
     "generation": "Генерация картинок",
@@ -30,7 +31,7 @@ WEIGHTS = ("weights", "Веса, ГиБ", "num")
 TOTAL = ("total", "Комплект, ГиБ", "num")
 SOURCE = ("source", "Источник", "word")
 IMAGE_COLUMNS = [
-    ("mode", "Ускорение", "word"),
+    ("mode", "Режим", "word"),
     ("resolution", "Размер кадра", "word"),
     ("steps", "Шаги", "num"),
 ]
@@ -54,15 +55,38 @@ def h(value):
     return escape(str(value), quote=True)
 
 
-def number(value, places=2):
-    return (
-        f"{value:,.{places}f}".rstrip("0").rstrip(".")
-        if places else f"{value:,.0f}"
-    ).replace(",", "\u202f").replace(".", ",")
+class Locale:
+    def __init__(self, language, terms=None):
+        self.language = language
+        self.terms = terms
+
+    def __call__(self, phrase):
+        return phrase if self.terms is None else self.terms[phrase]
+
+    def number(self, value, places=2):
+        result = f"{value:,.{places}f}"
+        if places:
+            result = result.rstrip("0").rstrip(".")
+        return result if self.language == "en" else result.replace(",", "\u202f").replace(".", ",")
+
+    def date(self, value):
+        return value if self.language == "en" else date.fromisoformat(value).strftime("%d.%m.%Y")
+
+    def missing(self):
+        return f'<span class="dash" aria-label="{h(self("Нет замера"))}">—</span>'
 
 
-def dated(value):
-    return date.fromisoformat(value).strftime("%d.%m.%Y")
+def translated_records(data, translations):
+    result = deepcopy(data)
+    for section in ("sources", "models", "runs", "comparisons"):
+        records = result[section]
+        if isinstance(records, list):
+            records = {record["id"]: record for record in records}
+        for key, fields in translations.get(section, {}).items():
+            for field, value in fields.items():
+                assert isinstance(records[key][field], str) and isinstance(value, str), (key, field)
+                records[key][field] = value
+    return result
 
 
 def validation(data):
@@ -85,7 +109,10 @@ def validation(data):
                 assert math.isfinite(run[key]) and run[key] >= 0, (run_id, key)
         if run["category"] != "text":
             assert run["mode"] in MODE and run["steps"] > 0, run_id
-        assert not ("warm" in run and "single" in run), run_id
+        assert sum(key in run for key in ("warm", "single", "timeRange")) <= 1, run_id
+        if "timeRange" in run:
+            lo, hi = run["timeRange"]
+            assert 0 < lo <= hi, run_id
         if run.get("mode") == "lora":
             assert run.get("adapter"), run_id
         if "ramPeak" in run:
@@ -108,8 +135,8 @@ def secondary(copy):
     return f'<small>{h(copy)}</small>' if copy else ""
 
 
-def measured(value, sub=None, prefix="", suffix="", places=2):
-    content = MISSING if value is None else h(f"{prefix}{number(value, places)}{suffix}")
+def measured(locale, value, sub=None, prefix="", suffix="", places=2):
+    content = locale.missing() if value is None else h(f"{prefix}{locale.number(value, places)}{suffix}")
     return (content + secondary(sub), "" if value is None else str(value))
 
 
@@ -153,156 +180,169 @@ def model_cell(row_id, model, variant):
     )
 
 
-def memory(run, kind):
+def memory(run, kind, locale):
     observed = run.get(f"{kind}Snapshot")
     scope = run.get(f"{kind}Scope")
-    sub = scope if scope else None
+    sub = scope
     if observed is not None and scope is None:
-        tag = "снимок" if kind == "ram" else "после загрузки"
-        sub = f"{number(observed)} · {tag}"
+        tag = locale("снимок") if kind == "ram" else locale("после загрузки")
+        sub = f"{locale.number(observed)} · {tag}"
     if kind == "vram" and scope is None:
         if "vramFreeLoaded" in run:
-            sub = f"Свободно {number(run['vramFreeLoaded'], 0)} МиБ"
+            sub = locale("Свободно {size} МиБ").format(size=locale.number(run["vramFreeLoaded"], 0))
         elif "vramReported" in run:
             sub = run["vramReported"]
-    return measured(run.get(f"{kind}Peak"), sub)
+    return measured(locale, run.get(f"{kind}Peak"), sub)
 
 
-def source_cell(status, day):
-    return chip(STATUS[status], status) + secondary(dated(day))
+def source_cell(status, day, locale):
+    return chip(locale(STATUS[status]), status) + secondary(locale.date(day))
 
 
-def render_run(run, data):
+def render_run(run, data, locale):
+    number = locale.number
+    measure = partial(measured, locale)
     model = data["models"][run["model"]]
     row_id = run["id"]
     status = run.get("status", model["status"])
     weights, total = sizes(run, model)
     approx_size = "≈" if model.get("approxSize") or run.get("approxKit") else ""
     approx_time = "≈" if run.get("approxTime") else ""
-    loading = f"Кадр целиком · {number(run['first'])} с" if "first" in run else run.get("loadStage")
+    loading = (
+        locale("Кадр целиком · {time} с").format(time=number(run["first"]))
+        if "first" in run else run.get("loadStage")
+    )
     cols = {
         "model": (model_cell(row_id, model["name"], run["variant"]), model["name"]),
         "format": (h(model["format"]), model["format"]),
-        "source": (source_cell(status, run["date"]), run["date"]),
-        "loading": measured(run.get("load"), loading, prefix=approx_time),
-        "ram": memory(run, "ram"),
-        "vram": memory(run, "vram"),
-        "weights": measured(None if weights is None else weights / GIB,
-                            model.get("reportedWeight"), prefix=approx_size),
-        "total": measured(None if total is None else total / GIB, prefix=approx_size),
+        "source": (source_cell(status, run["date"], locale), run["date"]),
+        "loading": measure(run.get("load"), loading, prefix=approx_time),
+        "ram": memory(run, "ram", locale),
+        "vram": memory(run, "vram", locale),
+        "weights": measure(None if weights is None else weights / GIB,
+                           model.get("reportedWeight"), prefix=approx_size),
+        "total": measure(None if total is None else total / GIB, prefix=approx_size),
     }
     details = [
-        description("Дата замера", dated(run["date"])),
-        description("Железо", f"RTX 5070 Ti · i7-14700KF · {run['ramInstalled']} ГБ RAM"),
+        description(locale("Дата замера"), locale.date(run["date"])),
+        description(locale("Железо"), hardware(run, locale)),
     ]
     if run["category"] == "text":
         tokens = run["promptTokens"]
         token_range = tokens if isinstance(tokens, list) else [tokens]
         display_tokens = "–".join(number(token, 0) for token in token_range)
         ttft_range = run.get("ttftRange")
-        ttft = measured(run.get("ttft"), places=3)
+        ttft = measure(run.get("ttft"), places=3)
         if ttft_range:
             ttft = ("–".join(number(sec, 3) for sec in ttft_range), str(sum(ttft_range) / 2))
         cols.update({
-            "tps": measured(run.get("tps"), prefix=approx_time),
+            "tps": measure(run.get("tps"), prefix=approx_time),
             "ttft": ttft,
             "prompt": (h(display_tokens), str(token_range[0])),
             "engine": (h(run["engine"]), run["engine"]),
         })
-        details.append(description("Среда", run["engine"]))
+        details.append(description(locale("Среда"), run["engine"]))
     else:
         mode = run["mode"]
-        strength = f" · сила {number(run['strength'])}" if "strength" in run else ""
-        single = MISSING
-        if "single" in run:
-            single = h(f"{approx_time}{number(run['single'])}") + secondary("отдельный прогон")
-        warm = measured(run.get("warm"))
-        if "single" in run:
-            warm = (single, str(run["single"]))
+        strength = f" · {locale('сила')} {number(run['strength'])}" if "strength" in run else ""
+        timing = measure(run.get("warm"), run.get("timingLabel"))
+        if "timeRange" in run:
+            lo, hi = run["timeRange"]
+            timing = (h(f"{number(lo)}–{number(hi)}") + secondary(run["timingLabel"]), str((lo + hi) / 2))
+        elif "single" in run:
+            timing = measure(run["single"], run.get("timingLabel", locale("отдельный прогон")),
+                             prefix=approx_time)
         cols.update({
-            "warm": warm,
-            "mode": (chip(MODE[mode], mode) + secondary(run.get("adapter", "") + strength),
-                     MODE[mode]),
-            "resolution": (h(run["resolution"]), run["resolution"]) if "resolution" in run else (MISSING, ""),
-            "steps": measured(run["steps"], f"CFG {number(run['cfg'])}" if "cfg" in run else ""),
+            "warm": timing,
+            "mode": (chip(locale(MODE[mode]), mode) + secondary(run.get("adapter", "") + strength),
+                     locale(MODE[mode])),
+            "resolution": (h(run["resolution"]), run["resolution"]) if "resolution" in run else (locale.missing(), ""),
+            "steps": measure(run["steps"], f"CFG {number(run['cfg'])}" if "cfg" in run else ""),
             "task": (h(run.get("task", "")), run.get("task", "")),
-            "refs": measured(run.get("references")),
+            "refs": measure(run.get("references")),
         })
-        details.append(description("Среда", "ComfyUI"))
+        details.append(description(locale("Среда"), "ComfyUI"))
     if "count" in run:
-        details.append(description("Запросов", run["count"]))
+        details.append(description(locale("Запросов"), run["count"]))
     if "samples" in run:
         details.append(description(
-            "Записанные проходы", " / ".join(number(value, 3) for value in run["samples"]) + " с"
+            locale("Записанные проходы"), " / ".join(number(value, 3) for value in run["samples"]) + " " + locale("с")
         ))
     for kind, title in (("ram", "RAM"), ("vram", "VRAM")):
         if f"{kind}Snapshot" in run:
             details.append(description(f"{title} · {run[f'{kind}SnapshotLabel']}",
-                                       number(run[f"{kind}Snapshot"]) + " ГиБ"))
+                                       number(run[f"{kind}Snapshot"]) + " " + locale("ГиБ")))
     if "vramFreeLoaded" in run:
-        details.append(description("Свободная VRAM после загрузки",
-                                   number(run["vramFreeLoaded"], 0) + " МиБ по журналу Strata"))
+        details.append(description(locale("Свободная VRAM после загрузки"),
+                                   number(run["vramFreeLoaded"], 0) + " " + locale("МиБ по журналу Strata")))
     if model.get("parts") or run.get("extraParts"):
         parts = model.get("parts", []) + run.get("extraParts", [])
-        details.append(description("Дополнительные веса", " · ".join(
-            f"{name} ({number(size / GIB)} ГиБ)" if size is not None else name for name, size in parts
+        details.append(description(locale("Дополнительные веса"), " · ".join(
+            f"{name} ({number(size / GIB)} {locale('ГиБ')})" if size is not None else
+            locale(name) for name, size in parts
         )))
     detail_html = (
         f'<dl class="details-facts">{"".join(details)}</dl><p>{h(run["note"])}</p>'
         f'{source_list(run["sources"] + model.get("sources", []), data["sources"])}'
     )
-    search = " ".join([model["name"], model["format"], run["variant"], row_id,
-                       MODE.get(run.get("mode"), ""), run.get("adapter", "")])
-    return render_rows(run["category"], run, cols, status, run.get("mode", ""), search, detail_html)
+    mode_search = locale(MODE[run["mode"]]) if "mode" in run else ""
+    search = " ".join([model["name"], model["format"], run["variant"], row_id, mode_search, run.get("adapter", "")])
+    return render_rows(run["category"], run, cols, status, run.get("mode", ""), search, detail_html, locale)
 
 
-def render_pair(pair, by_id, data):
+def hardware(run, locale):
+    return f"RTX 5070 Ti · i7-14700KF · {run['ramInstalled']} {locale('ГБ RAM')}"
+
+
+def render_pair(pair, by_id, data, locale):
+    number = locale.number
+    measure = partial(measured, locale)
     base, turbo = (by_id[pair[key]] for key in ("base", "turbo"))
     model = data["models"][base["model"]]
     status = model["status"]
     ratio = base["warm"] / turbo["warm"]
-    strength = f"сила {number(turbo['strength'])}" if "strength" in turbo else None
+    strength = f"{locale('сила')} {number(turbo['strength'])}" if "strength" in turbo else None
 
     def delta(kind):
         field = f"{kind}Peak"
         scope = f"{kind}Scope"
         if field not in base or field not in turbo or base.get(scope) != turbo.get(scope):
-            return measured(None)
+            return measure(None)
         change = turbo[field] - base[field]
-        return measured(change, prefix="+" if change > 0 else "")
+        return measure(change, prefix="+" if change > 0 else "")
 
     cols = {
         "model": (model_cell(pair["id"], model["name"], pair["label"]), model["name"]),
         "ratio": (f'<span class="ratio">{number(ratio, 1)}×</span>', str(ratio)),
-        "base": measured(base["warm"]),
-        "turbo": measured(turbo["warm"]),
+        "base": measure(base["warm"]),
+        "turbo": measure(turbo["warm"]),
         "abSteps": (f"{base['steps']} / {turbo['steps']}", str(base["steps"])),
         "adapter": (h(turbo["adapter"]) + secondary(strength), turbo["adapter"]),
         "deltaRam": delta("ram"),
         "deltaVram": delta("vram"),
-        "source": (source_cell(status, turbo["date"]), turbo["date"]),
+        "source": (source_cell(status, turbo["date"], locale), turbo["date"]),
     }
     details = "".join([
-        description("Кадр", base["resolution"]),
-        description("Железо", f"RTX 5070 Ti · i7-14700KF · {base['ramInstalled']} ГБ RAM"),
-        description("Покрытие", pair["coverage"]),
-        description("Формула", "время без LoRA ÷ время с LoRA"),
+        description(locale("Кадр"), base["resolution"]),
+        description(locale("Железо"), hardware(base, locale)),
+        description(locale("Покрытие"), pair["coverage"]),
+        description(locale("Формула"), locale("время без LoRA ÷ время с LoRA")),
     ])
     detail_html = (
         f'<dl class="details-facts">{details}</dl><p>{h(pair["note"])}</p>'
         f'{source_list(base["sources"] + turbo["sources"] + model.get("sources", []), data["sources"])}'
     )
     return render_rows("turbo", pair, cols, status, "lora",
-                       f"{model['name']} {pair['label']} {turbo['adapter']}", detail_html)
+                       f"{model['name']} {pair['label']} {turbo['adapter']}", detail_html, locale)
 
 
-def render_rows(section, row, cells, status, mode, search, detail_html):
+def render_rows(section, row, cells, status, mode, search, detail_html, locale):
     row_id = row["id"]
     columns = COLUMNS[section]
     rendered_cells = []
     for key, label, kind in columns:
         value, sort_value = cells[key]
-        attr = f'class="col-{key} {kind}" data-value="{h(sort_value)}" data-label="{h(label)}"'
+        attr = f'class="col-{key} {kind}" data-value="{h(sort_value)}" data-label="{h(locale(label))}"'
         if key == "model":
             rendered_cells.append(f'<th scope="row" {attr}>{value}</th>')
         else:
@@ -315,81 +355,94 @@ def render_rows(section, row, cells, status, mode, search, detail_html):
     )
 
 
-def table(section, rows):
+def table(section, rows, locale):
     header = "".join(
         f'<th scope="col" class="col-{key} {kind}" data-kind="{kind}">'
-        f'<button type="button" class="sort-button" data-column="{key}">{h(label)}</button></th>'
+        f'<button type="button" class="sort-button" data-column="{key}">{h(locale(label))}</button></th>'
         for key, label, kind in COLUMNS[section]
     )
+    title = h(locale(SECTIONS[section]))
     return (
-        f'<section class="table-panel" id="{section}" aria-label="{SECTIONS[section]}">'
-        f'<div class="table-scroll" role="region" aria-label="{SECTIONS[section]}" tabindex="0">'
-        f'<table><caption class="sr-only">{SECTIONS[section]}</caption><thead><tr>{header}</tr></thead>'
+        f'<section class="table-panel" id="{section}" aria-label="{title}">'
+        f'<div class="table-scroll" role="region" aria-label="{title}" tabindex="0">'
+        f'<table><caption class="sr-only">{title}</caption><thead><tr>{header}</tr></thead>'
         f'<tbody>{"".join(rows)}</tbody></table></div></section>'
     )
 
 
-def hero_bars(runs):
+def hero_bars(runs, locale):
     chart_ids = (("moss-wide-50", "Без LoRA"), ("moss-wide-8", "DMD 8-step"),
                  ("moss-wide-4", "Turbo 4-step"))
     bars = []
     for run_id, label in chart_ids:
         run = runs[run_id]
         width = 100 * run["warm"] / 24
+        step_label = locale("{n} шага" if run["steps"] == 4 else "{n} шагов").format(n=run["steps"])
         bars.append(
             f'<div class="chart-row {run["mode"]}">'
-            f'<span class="chart-label">{label}<small>{run["steps"]} {"шага" if run["steps"] == 4 else "шагов"}</small></span>'
+            f'<span class="chart-label">{locale(label)}<small>{step_label}</small></span>'
             f'<span class="chart-track" aria-hidden="true"><span style="width:{width:.4f}%"></span></span>'
-            f'<span class="chart-number">{number(run["warm"])}<small> с</small></span></div>'
+            f'<span class="chart-number">{locale.number(run["warm"])}<small> {locale("с")}</small></span></div>'
         )
     return "".join(bars)
 
 
-def build(data):
+def build(data, locale):
     run_by_id = validation(data)
     grouped = {section: [] for section in SECTIONS}
     for run in data["runs"]:
-        grouped[run["category"]].append(render_run(run, data))
+        grouped[run["category"]].append(render_run(run, data, locale))
     for pair in data["comparisons"]:
-        grouped["turbo"].append(render_pair(pair, run_by_id, data))
+        grouped["turbo"].append(render_pair(pair, run_by_id, data, locale))
 
     variants = len(data["runs"])
     archive = sum(
         run.get("status", data["models"][run["model"]]["status"]) == "archive" for run in data["runs"]
     )
     nav = "".join(
-        f'<a class="tab" href="#{section}" data-tab="{section}">{label}'
+        f'<a class="tab" href="#{section}" data-tab="{section}">{h(locale(label))}'
         f'<span>{len(grouped[section])}</span></a>'
         for section, label in SECTIONS.items()
     )
     substitutions = {
         "css": (ROOT / "src/style.css").read_text(encoding="utf-8"),
         "js": (ROOT / "src/app.js").read_text(encoding="utf-8"),
-        "date": f'<time datetime="{data["asOf"]}">{dated(data["asOf"])}</time>',
-        "bars": hero_bars(run_by_id),
-        "ratio": number(run_by_id["moss-wide-50"]["warm"] / run_by_id["moss-wide-4"]["warm"], 1) + "×",
+        "lang": locale.language,
+        "otherfile": "index.en.html" if locale.language == "ru" else "index.html",
+        "otherlang": "en" if locale.language == "ru" else "ru",
+        "otherlabel": "English" if locale.language == "ru" else "Русский",
+        "date": f'<time datetime="{data["asOf"]}">{locale.date(data["asOf"])}</time>',
+        "bars": hero_bars(run_by_id, locale),
+        "ratio": locale.number(run_by_id["moss-wide-50"]["warm"] / run_by_id["moss-wide-4"]["warm"], 1) + "×",
+        "mossrange": "–".join(locale.number(value) for value in run_by_id["moss-8-working"]["timeRange"]),
         "variants": str(variants),
         "archive": str(archive),
         "pairs": str(len(data["comparisons"])),
         "nav": nav,
-        "tables": "".join(table(section, rows) for section, rows in grouped.items()),
+        "tables": "".join(table(section, rows, locale) for section, rows in grouped.items()),
     }
     template = (ROOT / "src/page.template").read_text(encoding="utf-8")
+    template = re.sub(r"\[\[([^\]]+)\]\]", lambda match: h(locale(match.group(1))), template)
     return re.sub(r"\{\{([a-z]+)\}\}", lambda match: substitutions[match.group(1)], template)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="verify index.html matches the source")
+    parser.add_argument("--check", action="store_true", help="verify both HTML files match the source")
     args = parser.parse_args()
     data = json.loads((ROOT / "benchmarks.json").read_text(encoding="utf-8"))
-    html = build(data)
-    target = ROOT / "index.html"
-    if args.check:
-        if not target.exists() or target.read_bytes() != html.encode("utf-8"):
-            raise SystemExit("index.html is out of date. Run python build.py.")
-    else:
-        target.write_text(html, encoding="utf-8", newline="\n")
+    en = json.loads((ROOT / "src/en.json").read_text(encoding="utf-8"))
+    reports = [
+        ("index.html", build(data, Locale("ru"))),
+        ("index.en.html", build(translated_records(data, en), Locale("en", en["terms"]))),
+    ]
+    for name, html in reports:
+        target = ROOT / name
+        if args.check:
+            if not target.exists() or target.read_bytes() != html.encode("utf-8"):
+                raise SystemExit(f"{name} is out of date. Run python build.py.")
+        else:
+            target.write_text(html, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

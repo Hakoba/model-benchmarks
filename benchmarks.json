@@ -11,6 +11,11 @@
       "file": "comfy/model-migrations/moss-image-20261106/t2i-manual-verification.json",
       "note": "12,204 с и peak_device_used_bytes = 15 606 354 352. Это максимум по записанным снимкам всего CUDA-устройства."
     },
+    "moss-working": {
+      "title": "MOSS · рабочий журнал 8-step",
+      "file": "comfy/ComfyUI/user/comfyui.prev2.log",
+      "note": "30 ноября в 18:03:45, 18:04:13, 18:04:44 и 18:05:21. У четырёх завершённых задач есть MOSSImageTEModel_, 168 патчей на MOSSImage, прогресс 8/8 и время полного графа."
+    },
     "moss-weights": {
       "title": "MOSS · состав пакета",
       "file": "comfy/ComfyUI/models",
@@ -36,6 +41,11 @@
       "title": "Comfy-Org · Krea 2 Turbo FP8",
       "url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_krea2_turbo_t2i.json",
       "note": "Размеры DiT, энкодера и VAE сверены по локальным файлам этой сборки."
+    },
+    "krea-clean": {
+      "title": "Krea 2 Turbo · восемь прогретых кадров",
+      "file": "comfy/bench/run2.log",
+      "note": "Этап krea2_clean. В журнале есть отдельный прогрев и восемь кадров 8,8–9,9 с, среднее 9,4 с. Отчёт model-bench-results.md указывает около 1 Мп."
     },
     "anima-gguf": {
       "title": "Anima Q4 · изолированный запуск",
@@ -295,14 +305,14 @@
     {
       "id": "moss-wide-50", "category": "generation", "model": "moss", "variant": "Широкий план",
       "date": "2026-11-30", "ramInstalled": 64, "mode": "base", "resolution": "1024 × 1024",
-      "steps": 50, "cfg": 3, "warm": 21.99, "samples": [22.19, 21.99], "sources": ["moss-wide"],
+      "steps": 50, "cfg": 3, "warm": 21.99, "timingLabel": "Повтор промпта", "samples": [22.19, 21.99], "sources": ["moss-wide"],
       "note": "Сид 98211, второй кадр режима. Euler/simple, Skip Layer Guidance для слоя 22."
     },
     {
       "id": "moss-wide-4", "category": "generation", "model": "moss", "variant": "Широкий план",
       "date": "2026-11-30", "ramInstalled": 64, "mode": "lora", "adapter": "akhaliq 4-step v2.0", "strength": 1,
       "extraParts": [["akhaliq MOSS 4-step v2.0", 1189176752]],
-      "resolution": "1024 × 1024", "steps": 4, "cfg": 1, "warm": 1.24, "first": 5.38, "samples": [5.38, 1.24],
+      "resolution": "1024 × 1024", "steps": 4, "cfg": 1, "warm": 1.24, "timingLabel": "Повтор промпта", "first": 5.38, "samples": [5.38, 1.24],
       "sources": ["moss-wide", "moss-4"],
       "note": "Сид 98211, второй кадр режима. Первый кадр на сиде 424242 занял 5,38 с. Кэширование графа и повтор общего условия входят в этот сценарий."
     },
@@ -310,9 +320,17 @@
       "id": "moss-wide-8", "category": "generation", "model": "moss", "variant": "Широкий план",
       "date": "2026-11-30", "ramInstalled": 64, "mode": "lora", "adapter": "lodestones 8-step", "strength": 1,
       "extraParts": [["lodestones DMD 8-step", 1189176800]],
-      "resolution": "1024 × 1024", "steps": 8, "cfg": 1, "warm": 2.14, "samples": [2.62, 2.14],
+      "resolution": "1024 × 1024", "steps": 8, "cfg": 1, "warm": 2.14, "timingLabel": "Повтор промпта", "samples": [2.62, 2.14],
       "sources": ["moss-wide", "moss-8"],
-      "note": "Сид 98211, второй кадр режима. В журнале два сида на каждый режим. На общем плане 8 шагов лучше сохранили лица в этом сравнении."
+      "note": "Сид 98211, второй кадр режима. В изолированном тесте один и тот же промпт использовался во всех режимах с включённым кэшем графа. На общем плане 8 шагов лучше сохранили лица."
+    },
+    {
+      "id": "moss-8-working", "category": "generation", "model": "moss", "variant": "Рабочий журнал · 8 шагов",
+      "date": "2026-11-30", "ramInstalled": 64, "mode": "lora", "adapter": "168 патчей в логе",
+      "extraParts": [["Адаптер из рабочего журнала", null]],
+      "steps": 8, "timeRange": [4.89, 7.04], "timingLabel": "С запуском энкодера", "samples": [5.50, 5.74, 7.04, 4.89],
+      "sources": ["moss-working"],
+      "note": "Время всего графа для четырёх завершённых проходов, где в журнале виден запуск энкодера MOSS. В этих строках журнала отсутствуют разрешение и имя файла LoRA, поэтому диапазон оставлен наблюдением рабочего режима."
     },
     {
       "id": "moss-vram", "category": "generation", "model": "moss", "variant": "Ручной промпт · кафе",
@@ -322,10 +340,23 @@
       "note": "Отдельный прогон для наблюдения за памятью. 12,204 с за один полный кадр. Состояние прогрева этого кадра не установлено."
     },
     {
-      "id": "krea-8", "category": "generation", "model": "krea", "variant": "FP8, 8 шагов",
-      "date": "2026-09-10", "ramInstalled": 32, "mode": "built-in", "resolution": "1024 × 1024",
+      "id": "krea-warm-series", "category": "generation", "model": "krea", "variant": "Серия из восьми кадров",
+      "date": "2026-09-21", "ramInstalled": 32, "mode": "built-in", "resolution": "≈ 1 Мп",
+      "steps": 8, "warm": 9.4, "timingLabel": "Среднее · 8 кадров",
+      "samples": [8.8, 9.4, 9.6, 9.4, 9.5, 9.9, 9.3, 9.5], "sources": ["krea-clean"],
+      "note": "Отдельный прогрев на двух шагах, затем восемь разных заданий. 8,8 с был самым быстрым кадром серии, 9,9 с — самым медленным. Размер около 1 Мп указан в отчёте, форматы кадров зависели от задания."
+    },
+    {
+      "id": "krea-8", "category": "generation", "model": "krea", "variant": "Ранний прогон · около 1 Мп",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "built-in", "resolution": "≈ 1 Мп",
       "steps": 8, "warm": 8.8, "first": 29.1, "sources": ["fast"],
-      "note": "Euler/simple, batch 1. На 2 Мп в той же серии — 17,9 с. Холодный кадр 29,1 с включает загрузку и рендер."
+      "note": "8,8 с в сводке за 10 сентября при Euler/simple и batch 1. Холодный кадр 29,1 с включает загрузку и рендер. На 2 Мп в этом отчёте получено 17,9 с."
+    },
+    {
+      "id": "krea-8-2mp", "category": "generation", "model": "krea", "variant": "Ранний прогон · около 2 Мп",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "built-in", "resolution": "≈ 2 Мп",
+      "steps": 8, "warm": 17.9, "sources": ["fast"],
+      "note": "Значение из той же сводки, где приведены 8,8 с на 1 Мп. Euler/simple, batch 1."
     },
     {
       "id": "anima-old-8", "category": "generation", "model": "anima-old", "variant": "Исходный 2B-чекпоинт",
@@ -540,7 +571,7 @@
     {
       "id": "moss-8-ab", "base": "moss-wide-50", "turbo": "moss-wide-8",
       "label": "Широкий план · SFT INT8", "coverage": "Два сида · показан второй",
-      "note": "Один широкий промпт, 1024 × 1024, сид 98211. Базовый режим CFG 3 и SLG, DMD CFG 1. Вычисление использует прогретые проходы."
+      "note": "Один широкий промпт, 1024 × 1024, сид 98211. Базовый режим CFG 3 и SLG, DMD CFG 1. Сравниваются повторы на одном промпте. Рабочие проходы с энкодером приведены отдельной строкой в генерации."
     },
     {
       "id": "q21-gen-ab", "base": "q21-gen-25", "turbo": "q21-gen-4",

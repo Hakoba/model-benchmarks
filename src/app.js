@@ -17,8 +17,9 @@
   const clear = document.querySelector("#reset-filters");
   const count = document.querySelector("#row-count");
   const empty = document.querySelector("#no-results");
-  const collator = new Intl.Collator("ru", { numeric: true });
-  const normalize = (value) => value.normalize("NFKC").toLocaleLowerCase("ru").trim();
+  const language = document.documentElement.lang;
+  const collator = new Intl.Collator(language, { numeric: true });
+  const normalize = (value) => value.normalize("NFKC").toLocaleLowerCase(language).trim();
   let active = "generation";
 
   function applyFilters() {
@@ -42,11 +43,11 @@
 
     clear.hidden = tokens.length === 0 && !statusValue && !modeValue;
     empty.hidden = visible > 0;
-    count.textContent = `${visible} из ${view.rows.length}`;
+    count.textContent = visible + " / " + view.rows.length;
   }
 
   function setMobileOptions(view) {
-    const options = [new Option("Порядок в отчёте", "")];
+    const options = [new Option(mobileSort.dataset.defaultLabel, "")];
     for (const button of view.panel.querySelectorAll(".sort-button")) {
       const column = button.dataset.column;
       if (!["model", "warm", "tps", "ttft", "ratio", "loading", "ram", "vram", "weights", "total"].includes(column)) {
@@ -114,9 +115,29 @@
     search.focus();
   }
 
+  function openRow(row) {
+    const view = row.closest(".table-panel");
+    activate(view.id);
+    if (row.hidden) resetFilters();
+    const button = row.querySelector(".model-toggle");
+    button.setAttribute("aria-expanded", "true");
+    row.nextElementSibling.hidden = false;
+    row.scrollIntoView({ block: "start" });
+    button.focus({ preventScroll: true });
+  }
+
   document.addEventListener("click", (event) => {
+    const rowLink = event.target.closest("[data-row]");
     const navLink = event.target.closest("[data-tab], [data-jump]");
-    if (navLink && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+    const plainClick = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+    if (rowLink && plainClick) {
+      event.preventDefault();
+      const id = rowLink.dataset.row;
+      if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+      openRow(document.getElementById(id));
+      return;
+    }
+    if (navLink && plainClick) {
       event.preventDefault();
       const section = navLink.dataset.tab || navLink.dataset.jump;
       activate(section);
@@ -159,7 +180,9 @@
 
   function syncHash() {
     const id = location.hash.slice(1);
+    const row = document.getElementById(id);
     if (!id || panels.has(id)) activate(id || "generation");
+    else if (row?.classList.contains("record")) openRow(row);
   }
 
   window.addEventListener("popstate", syncHash);
