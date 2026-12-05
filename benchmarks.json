@@ -114,6 +114,21 @@
       "url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
       "note": "Те же четыре коротких запроса, что у Qwen4. RAM снята для всей системы после каждого ответа. Журнал дополнительно показывает остаток VRAM после загрузки."
     },
+    "flash-nov-code": {
+      "title": "Flash-Next IQ3_S · задача с кодом",
+      "file": "comfy/.tmp/inkling-sq10/qwen-code.json",
+      "note": "46 входных токенов, 384 выходных. SSE-клиент записал 0,639 с до первого фрагмента и 77,08 ток/с."
+    },
+    "flash-nov-story": {
+      "title": "Flash-Next IQ3_S · рассказ",
+      "file": "comfy/.tmp/inkling-sq10/qwen-story.json",
+      "note": "50 входных токенов, 384 выходных. TTFT 0,963 с, декод 64,32 ток/с."
+    },
+    "flash-nov-long": {
+      "title": "Flash-Next IQ3_S · длинный контекст",
+      "file": "comfy/.tmp/inkling-sq10/qwen-long_story.json",
+      "note": "67 060 входных токенов, 384 выходных. TTFT 32,256 с, декод 58,26 ток/с."
+    },
     "inkling": {
       "title": "Inkling SQ-10 · телеметрия",
       "file": "comfy/.tmp/inkling-sq10/memory-results.json",
@@ -446,18 +461,36 @@
     {
       "id": "qwen4-short", "category": "text", "model": "qwen4", "variant": "Короткие запросы · окно 32 768",
       "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [49, 69],
-      "ttft": 0.245, "tps": 124.61, "count": 4, "ramSnapshot": 51.37, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
+      "ttft": 0.2444833, "tps": 124.61, "count": 4, "ramSnapshot": 51.37, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
       "vramFreeLoaded": 709, "loadStage": "Смена режима · 65,16 с",
       "sources": ["qwen4"],
       "note": "Медианы четырёх коротких запросов. Показан размер двух исходных шардов; рабочий конфиг читает преобразованный trunk40 и native-пакет. 65,16 с записаны отдельно на смену активного режима FavBar до готовности API. Это время включает переключение сервиса."
     },
     {
-      "id": "flash-short", "category": "text", "model": "flash", "variant": "Короткие запросы",
+      "id": "flash-short", "category": "text", "model": "flash", "variant": "Медиана 4 коротких запросов",
       "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [38, 58],
-      "ttft": 0.68, "tps": 61.35, "count": 4, "ramSnapshot": 59.38, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
+      "ttft": 0.6832497, "tps": 61.35, "count": 4, "ramSnapshot": 59.38, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
       "vramFreeLoaded": 234,
       "sources": ["flash"],
       "note": "Медианы по четырём запросам. Вес — оба исходных IQ3_S-шарда. Отдельный замер загрузки и полный размер рабочего пакета вместе со вспомогательными файлами не подтверждены."
+    },
+    {
+      "id": "flash-nov-code", "category": "text", "model": "flash", "variant": "Код · 384 выходных токена",
+      "date": "2026-11-23", "ramInstalled": 64, "engine": "Strata", "promptTokens": 46,
+      "ttft": 0.639, "tps": 77.08, "count": 1, "sources": ["flash-nov-code"],
+      "note": "Тёплый потоковый прогон Flash-Next IQ3_S. Префикс не был кеширован. Скорость рассчитана по интервалу между первым и последним фрагментами."
+    },
+    {
+      "id": "flash-nov-story", "category": "text", "model": "flash", "variant": "Рассказ · 384 выходных токена",
+      "date": "2026-11-23", "ramInstalled": 64, "engine": "Strata", "promptTokens": 50,
+      "ttft": 0.963, "tps": 64.32, "count": 1, "sources": ["flash-nov-story"],
+      "note": "Тёплый потоковый прогон из той же ноябрьской серии. Префикс не был кеширован."
+    },
+    {
+      "id": "flash-nov-long", "category": "text", "model": "flash", "variant": "Длинный контекст · 384 выходных токена",
+      "date": "2026-11-23", "ramInstalled": 64, "engine": "Strata", "promptTokens": 67060,
+      "ttft": 32.256, "tps": 58.26, "count": 1, "sources": ["flash-nov-long"],
+      "note": "Рассказ после длинного журнала без попадания в кеш. Скорость декода рассчитана после первого фрагмента."
     },
     {
       "id": "inkling-short", "category": "text", "model": "inkling", "variant": "Короткий запрос · FP8 KV",

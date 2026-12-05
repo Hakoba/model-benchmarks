@@ -54,7 +54,7 @@
     </section>
 
     <aside class="overview" aria-label="Состав базы замеров">
-      <div><strong>{{variants}}</strong><span>Конфигураций</span></div>
+      <div><strong>{{variants}}</strong><span>Строк с замерами</span></div>
       <div><strong>{{archive}}</strong><span>Строк в архиве</span></div>
       <div><strong>{{pairs}}</strong><span>Пар Turbo A/B</span></div>
     </aside>
