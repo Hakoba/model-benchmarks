@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Локальные замеры генерации, правок и LLM на RTX 5070 Ti. Скорость, память, размеры весов и сравнение Turbo LoRA.">
+  <title>Замеры локальных моделей · RTX 5070 Ti</title>
+  <style>{{css}}</style>
+</head>
+<body>
+  <a href="#tables" class="skip-link">К таблицам</a>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="brand" href="#top">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Стенд моделей
+      </a>
+      <div class="masthead-right">
+        <span class="edition">{{date}}</span>
+        <a href="#method">Как замеряли <span aria-hidden="true">↘</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <div class="rig"><span aria-hidden="true"></span> RTX 5070 Ti · 16 ГБ VRAM</div>
+        <h1 id="title">Замеры локальных моделей</h1>
+        <p>Время загрузки, скорость работы, RAM, VRAM и размер весов.</p>
+        <p class="rig-meta">Core i7‑14700KF <span aria-hidden="true">/</span> 32–64 ГБ RAM <span aria-hidden="true">/</span> Windows 10</p>
+      </div>
+
+      <figure class="benchmark-figure" aria-describedby="chart-note">
+        <figcaption>
+          <div>
+            <span class="chart-kicker">Секунд на кадр · 1024 × 1024</span>
+            <strong>MOSS-Image SFT</strong>
+          </div>
+          <span class="chart-ratio" aria-label="Ускорение {{ratio}}">{{ratio}}</span>
+        </figcaption>
+        <div class="chart" aria-label="Время генерации с Turbo LoRA и без неё">
+          {{bars}}
+          <div class="chart-axis" aria-hidden="true">
+            <span>0</span><span>6</span><span>12</span><span>18</span><span>24 с</span>
+          </div>
+        </div>
+        <div class="figure-footer">
+          <p id="chart-note">Один промпт и сид. Менялись шаги и CFG.</p>
+          <a href="#turbo" data-jump="turbo">К сравнению <span aria-hidden="true">↗</span></a>
+        </div>
+      </figure>
+    </section>
+
+    <aside class="overview" aria-label="Состав базы замеров">
+      <div><strong>{{variants}}</strong><span>Конфигураций</span></div>
+      <div><strong>{{archive}}</strong><span>Строк в архиве</span></div>
+      <div><strong>{{pairs}}</strong><span>Пар Turbo A/B</span></div>
+    </aside>
+
+    <section class="workspace" id="tables" aria-labelledby="results-title">
+      <div class="workspace-title">
+        <h2 id="results-title">Таблицы замеров</h2>
+        <span id="row-count" class="row-count" role="status"></span>
+      </div>
+      <nav class="tabs" aria-label="Таблицы замеров">{{nav}}</nav>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Поиск по модели</span>
+          <input type="search" id="model-search" placeholder="Модель, квант или LoRA" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="select-box">
+          <span class="sr-only">Наличие модели</span>
+          <select id="status-filter">
+            <option value="">Все статусы</option>
+            <option value="local">На диске</option>
+            <option value="archive">Архив</option>
+          </select>
+        </label>
+        <label class="select-box" id="mode-label">
+          <span class="sr-only">Режим ускорения</span>
+          <select id="mode-filter">
+            <option value="">Все режимы</option>
+            <option value="base">Без Turbo LoRA</option>
+            <option value="lora">С Turbo LoRA</option>
+            <option value="built-in">Turbo в модели</option>
+          </select>
+        </label>
+        <label class="select-box mobile-sort">
+          <span class="sr-only">Сортировка</span>
+          <select id="sort-mobile"></select>
+        </label>
+        <button class="reset" type="button" id="reset-filters" hidden>Сбросить</button>
+      </div>
+
+      {{tables}}
+      <div class="empty" id="no-results" hidden>
+        <strong>Строк с такими фильтрами нет</strong>
+        <button type="button" id="reset-empty">Сбросить фильтры</button>
+      </div>
+      <p class="table-note"><span aria-hidden="true">—</span> Нет сопоставимого замера. Нажмите на название модели, чтобы открыть настройки и источники.</p>
+    </section>
+
+    <section class="method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Как читать замеры</h2>
+      <div class="method-grid">
+        <div>
+          <h3>Холодная загрузка</h3>
+          <p>От старта загрузки выгруженной модели до готовности. Время первого кадра включает рендер и отмечено отдельно. Состояние файлового кэша Windows в старых замерах могло различаться.</p>
+        </div>
+        <div>
+          <h3>Кадры и токены</h3>
+          <p>Для изображений показано время всего графа после прогрева либо помеченного одиночного прогона. TTFT измеряет время до первого фрагмента ответа, ток/с — скорость декода. Длина входа указана для каждого текстового замера.</p>
+        </div>
+        <div>
+          <h3>RAM и VRAM</h3>
+          <p>RAM процесса, занятость всей системы, VRAM всей карты и прирост над фоном подписаны отдельно. Разовые снимки видны под основным значением или в деталях. Сопоставимые пики дают разницу в A/B.</p>
+        </div>
+        <div>
+          <h3>Вес на диске</h3>
+          <p>ГиБ = 1 073 741 824 байта. Веса — основной файл или шарды. Комплект включает необходимые энкодеры, VAE и адаптеры, если их объём известен. Знак ≈ указывает на округление источника.</p>
+        </div>
+        <div>
+          <h3>Turbo LoRA A/B</h3>
+          <p>Ускорение считается делением времени без адаптера на время с ним. Пары используют один чекпоинт, задачу и размер кадра. Изменения CFG и сэмплера указаны в деталях пары.</p>
+        </div>
+        <div>
+          <h3>Архив</h3>
+          <p>Сюда попали замеры конфигураций с удалёнными или отсутствующими в локальном наборе весами. Дата, среда, сохранённый журнал и ссылка на файл издателя, где он доступен, находятся в строке замера.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <span>Срез на {{date}}</span>
+    <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+  </footer>
+  <script>{{js}}</script>
+</body>
+</html>

@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="Локальные замеры генерации, правок и LLM на RTX 5070 Ti. Скорость, память, размеры весов и сравнение Turbo LoRA.">
+  <title>Замеры локальных моделей · RTX 5070 Ti</title>
+  <style>:root {
+  color-scheme: light;
+  --paper: #f3f4ed;
+  --white: #fdfef9;
+  --ink: #17251d;
+  --muted: #536359;
+  --line: #d8ded3;
+  --soft-line: #e6eae1;
+  --green: #20573e;
+  --mint: #cbee9d;
+  --violet: #edebf8;
+  --violet-ink: #4b398a;
+  --sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  font-synthesis: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-width: 280px; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--green); text-underline-offset: 3px; }
+:where(a, button, select, input, [tabindex]):focus-visible {
+  outline: 2px solid #3b7756;
+  outline-offset: 3px;
+}
+h1, h2, h3, p, figure { margin: 0; }
+.wrap { width: min(1380px, calc(100% - 88px)); margin-inline: auto; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  z-index: 2;
+  inset: 8px auto auto 12px;
+  transform: translateY(-150%);
+  padding: 10px 16px;
+  color: var(--ink);
+  background: var(--mint);
+  border-radius: 10px;
+}
+.skip-link:focus { transform: translateY(0); }
+
+.site-header { border-bottom: 1px solid var(--line); }
+.masthead, .masthead-right, .brand {
+  display: flex;
+  align-items: center;
+}
+.masthead { justify-content: space-between; min-height: 69px; gap: 16px; }
+.brand {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15px;
+  text-decoration: none;
+  gap: 10px;
+}
+.mark {
+  width: 29px;
+  height: 29px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  padding-bottom: 8px;
+  background: #204331;
+  border-radius: 8px;
+}
+.mark i { display: block; width: 3px; border-radius: 1px; background: var(--mint); }
+.mark i:nth-child(1) { height: 5px; }
+.mark i:nth-child(2) { height: 9px; }
+.mark i:nth-child(3) { height: 13px; }
+.masthead-right { gap: 23px; color: var(--muted); font-size: 13px; }
+.masthead-right a { text-decoration: none; font-weight: 650; }
+.edition { font-family: var(--mono); font-size: 12px; }
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.11fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(30px, 5vw, 94px);
+  padding: 52px 0 34px;
+}
+.hero-copy { min-width: 0; }
+.rig {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 11px;
+  border: 1px solid #cddaca;
+  border-radius: 999px;
+  color: #234a35;
+  background: #e7eee1;
+  font: 600 12px/1.4 var(--mono);
+}
+.rig > span { width: 7px; height: 7px; border-radius: 50%; background: #4c8764; }
+.hero h1 {
+  max-width: 750px;
+  margin: 16px 0 17px;
+  font-size: clamp(3.1rem, 5.3vw, 5.27rem);
+  font-weight: 720;
+  line-height: .98;
+  letter-spacing: -.067em;
+  text-wrap: balance;
+}
+.hero-copy > p { color: var(--muted); font-size: clamp(16px, 1.42vw, 21px); line-height: 1.4; }
+.hero-copy .rig-meta { margin-top: 19px; font: 12px/1.55 var(--mono); }
+.rig-meta span { padding: 0 5px; color: #7c8a7e; }
+
+.benchmark-figure {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 90% 0%, #294b38, transparent 62%), #162f24;
+  color: #f6f9ef;
+  box-shadow: 0 12px 33px #1b422416;
+}
+.benchmark-figure figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 25px 25px 17px;
+  gap: 14px;
+}
+.chart-kicker { color: #c4d6c9; font: 11px/1.35 var(--mono); }
+.benchmark-figure figcaption strong {
+  display: block;
+  margin-top: 5px;
+  font-size: clamp(1.47rem, 2.55vw, 2.05rem);
+  font-weight: 690;
+  letter-spacing: -.05em;
+  line-height: 1.12;
+}
+.chart-ratio {
+  padding: 5px 9px;
+  border: 1px solid #6a8b56;
+  border-radius: 8px;
+  color: #e0f5bc;
+  background: #33503b;
+  font: 600 clamp(1rem, 2.1vw, 1.42rem)/1.2 var(--mono);
+  white-space: nowrap;
+}
+.chart { padding: 3px 25px 17px; }
+.chart-row, .chart-axis {
+  display: grid;
+  grid-template-columns: 102px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 12px;
+}
+.chart-row { min-height: 45px; }
+.chart-label { font-size: 13px; font-weight: 620; }
+.chart-label small {
+  display: block;
+  margin-top: 1px;
+  color: #b2c8b7;
+  font: 11px/1.1 var(--mono);
+}
+.chart-number {
+  justify-self: end;
+  font: 600 16px/1 var(--mono);
+  white-space: nowrap;
+}
+.chart-number small { color: #cadccc; font: 11px/1 var(--mono); }
+.chart-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  border-inline: 1px solid #a7c4ac35;
+  background-image: repeating-linear-gradient(
+    to right, transparent 0 calc(25% - 1px), #a7c4ac35 calc(25% - 1px) 25%
+  );
+}
+.chart-track > span {
+  display: block;
+  height: 17px;
+  background: #89a297;
+  border-radius: 0 4px 4px 0;
+}
+.chart-row.lora .chart-track > span { background: #badc8d; }
+.chart-row.lora + .chart-row.lora .chart-track > span { background: #e1f5b0; }
+.chart-row.lora .chart-number { color: #dcf5b7; }
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 7px 84px 0 114px;
+  color: #afc6b5;
+  font: 10px/1.3 var(--mono);
+}
+.figure-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 13px 25px 15px;
+  border-top: 1px solid #c5dac82b;
+  color: #c1d3c3;
+  font-size: 12px;
+}
+.figure-footer a { color: #dff4b4; text-decoration: none; white-space: nowrap; font-weight: 650; }
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  border-radius: 15px;
+  background: var(--line);
+  overflow: hidden;
+}
+.overview > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 13px 22px 14px;
+  background: #e9ede3;
+}
+.overview strong { font: 650 24px/1.2 var(--mono); color: #284732; }
+.overview span { font-size: 13px; color: var(--muted); }
+
+.workspace { padding-top: 41px; scroll-margin-top: 14px; }
+.workspace-title { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+.workspace h2, .method h2 { font-weight: 710; font-size: clamp(1.8rem, 3.3vw, 2.45rem); letter-spacing: -.055em; }
+.row-count { color: var(--muted); font: 12px/1.3 var(--mono); white-space: nowrap; }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 7px;
+  margin: 15px 0;
+}
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid #d4dbd0;
+  border-radius: 9px;
+  color: #405449;
+  font-weight: 660;
+  font-size: 13px;
+  text-decoration: none;
+}
+.tab span {
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: #e4e9df;
+  font: 11px/1 var(--mono);
+}
+.tab:hover { background: #e6ece0; }
+.tab[aria-current] { background: #244835; border-color: #244835; color: #f7fbf3; }
+.tab[aria-current] span { background: #42604d; color: #f7fbf3; }
+
+.toolbar { display: flex; align-items: stretch; gap: 9px; padding-bottom: 12px; }
+.search-box, .select-box {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.search-box { gap: 10px; padding-left: 14px; width: min(325px, 42%); }
+.search-box input { border: 0; background: transparent; width: 100%; padding: 10px 8px 10px 0; }
+.search-box input::placeholder { color: #5b6d61; opacity: 1; }
+.search-icon {
+  display: inline-block;
+  position: relative;
+  flex: 0 0 12px;
+  height: 12px;
+  border: 1.5px solid #496956;
+  border-radius: 100%;
+}
+.search-icon::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  right: -4px;
+  width: 5px;
+  height: 1.5px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: #496956;
+}
+.select-box select { border: 0; background: transparent; width: 100%; min-width: 0; padding: 9px 8px 9px 10px; }
+.mobile-sort { display: none; }
+.reset, .empty button {
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: var(--green);
+  background: #e4ecdf;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.table-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+}
+.table-panel:not([hidden]) + .table-panel:not([hidden]) { margin-top: 28px; }
+.table-scroll { overflow-x: auto; scrollbar-color: #9aab9b #edf0e9; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 1090px; }
+#editing table { min-width: 1230px; }
+#turbo table { min-width: 920px; }
+thead th {
+  text-align: left;
+  padding: 10px 9px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+  background: #e8ede4;
+  color: #3b5141;
+  font-size: 11.5px;
+  line-height: 1.23;
+  font-weight: 650;
+  white-space: normal;
+}
+thead th.num { text-align: right; }
+.sort-button {
+  text-align: inherit;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  line-height: inherit;
+}
+.has-js .sort-button:hover, th[aria-sort] .sort-button { color: #16482e; text-decoration: underline; }
+th[aria-sort] .sort-button::after { margin-left: 3px; content: "↓"; }
+th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
+.record td, .record th {
+  padding: 12px 9px;
+  border-bottom: 1px solid var(--soft-line);
+  color: var(--ink);
+  text-align: left;
+  vertical-align: top;
+  font-size: 12px;
+  line-height: 1.38;
+}
+.record:nth-last-child(2) td, .record:nth-last-child(2) th { border-bottom: 0; }
+.record:nth-last-child(2):has(.model-toggle[aria-expanded="true"]) td,
+.record:nth-last-child(2):has(.model-toggle[aria-expanded="true"]) th { border-bottom: 1px solid var(--soft-line); }
+.record:hover td, .record:hover th { background: #f3f7ee; }
+.record .num { text-align: right; font: 13px/1.38 var(--mono); font-variant-numeric: tabular-nums; }
+.record .num > small, .record .word > small, .model-toggle small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font: 11px/1.3 var(--sans);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.record .col-warm, .record .col-tps { font-weight: 680; }
+.record .col-tps, .record .col-warm { color: #245638; }
+.record .col-source, thead .col-source { width: 101px; padding-right: 14px; }
+.record .col-source small { font-family: var(--mono); }
+.record .col-weights, .record .col-total, .record .col-warm,
+.record .col-tps, .record .col-ttft, .record .col-refs, .record .col-resolution {
+  white-space: nowrap;
+}
+.record .col-model, thead .col-model {
+  position: sticky;
+  left: 0;
+  width: 205px;
+  min-width: 174px;
+  padding-left: 15px;
+}
+.record .col-model { background: var(--white); }
+.record .col-format { max-width: 129px; }
+.record .col-engine { min-width: 118px; max-width: 145px; }
+.record .col-loading, .record .col-ram, .record .col-vram { min-width: 74px; max-width: 115px; }
+.record .col-mode { min-width: 105px; max-width: 142px; }
+.record .col-steps { min-width: 53px; max-width: 75px; }
+.record .col-total, .record .col-weights { min-width: 63px; }
+.model-toggle {
+  display: flex;
+  width: 100%;
+  gap: 6px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+.model-toggle strong { font-size: 14px; font-weight: 675; line-height: 1.2; letter-spacing: -.015em; }
+.has-js .model-toggle:hover strong { text-decoration: underline; text-decoration-color: #7e9d87; text-underline-offset: 3px; }
+.chevron {
+  flex: 0 0 6px;
+  height: 6px;
+  margin: 5px 2px 0 0;
+  border: solid #51715b;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.model-toggle[aria-expanded="true"] .chevron { margin-top: 8px; transform: rotate(225deg); }
+:root:not(.has-js) .chevron { visibility: hidden; }
+.chip {
+  display: inline-block;
+  padding: 3px 5px;
+  border-radius: 5px;
+  white-space: nowrap;
+  color: #44584a;
+  background: #e9eee5;
+  font: 620 10.5px/1.2 var(--sans);
+}
+.chip-local { color: #285740; background: #e1eedf; }
+.chip-archive { color: #76522a; background: #f5ead9; }
+.chip-lora { color: var(--violet-ink); background: var(--violet); }
+.chip-built-in { color: #3a5880; background: #e7eef7; }
+.dash { color: #647369; }
+.ratio {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: #23543c;
+  background: #e1efd9;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.detail td { padding: 0; border-bottom: 1px solid var(--line); background: #f0f4ec; }
+.detail-content { max-width: min(950px, calc(100vw - 108px)); padding: 17px 20px 22px; }
+.detail-content > p { max-width: 80ch; margin-bottom: 14px; color: #354d40; font-size: 14px; line-height: 1.5; }
+.details-facts { margin: 0 0 13px; display: flex; flex-wrap: wrap; gap: 9px 21px; }
+.details-facts div { max-width: 100%; }
+.details-facts dt { font-size: 11px; color: var(--muted); }
+.details-facts dd { margin: 3px 0 0; font: 12px/1.4 var(--mono); overflow-wrap: anywhere; }
+.source-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.source-list li { min-width: 0; padding: 9px 11px; background: var(--white); border: 1px solid var(--line); border-radius: 8px; }
+.source-list li :is(a, strong) { display: block; font-weight: 670; font-size: 13px; }
+.source-list code { color: #4e6155; font: 11px/1.35 var(--mono); overflow-wrap: anywhere; }
+.source-list p { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+.empty {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 15px;
+  padding: 26px 12px;
+  background: var(--white);
+  border: 1px dashed var(--line);
+  border-radius: 0 0 14px 14px;
+  font-size: 14px;
+}
+.table-note { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.table-note > span { font-family: var(--mono); }
+
+.method { padding: 38px 0 28px; border-top: 1px solid var(--line); margin-top: 37px; }
+.method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.method-grid > div { padding: 16px; border: 1px solid var(--line); background: #ebefe7; border-radius: 12px; }
+.method h3 { font-size: 14px; font-weight: 700; }
+.method p { margin-top: 6px; color: #46584c; font-size: 13px; line-height: 1.5; }
+.site-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 7px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0 26px;
+  color: var(--muted);
+  font: 12px/1.4 var(--mono);
+}
+.site-footer a { text-decoration: none; }
+
+@media (max-width: 1160px) {
+  .wrap { width: calc(100% - 56px); }
+  .hero { gap: 27px; }
+  .hero h1 { font-size: clamp(3.1rem, 6vw, 4.7rem); }
+  .detail-content { max-width: calc(100vw - 60px); }
+}
+@media (max-width: 822px) {
+  .wrap { width: calc(100% - 38px); }
+  .hero { grid-template-columns: 1fr; gap: 23px; padding: 30px 0 22px; }
+  .hero h1 { max-width: 650px; font-size: clamp(2.95rem, 9vw, 4.65rem); text-wrap: pretty; }
+  .hero-copy .rig-meta { margin-top: 11px; }
+  .hero h1 { margin: 12px 0 11px; }
+  .overview > div { padding: 10px 12px; }
+  .overview strong { font-size: 21px; }
+  .method-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-content { max-width: calc(100vw - 40px); }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 30px); }
+  .masthead { min-height: 55px; }
+  .masthead-right { gap: 0; font-size: 12px; }
+  .edition { display: none; }
+  .hero { padding: 23px 0 17px; }
+  .hero h1 { max-width: 500px; font-size: clamp(2.35rem, 9.8vw, 3.8rem); }
+  .hero-copy .rig-meta { font-size: 11px; }
+  .rig-meta span { padding: 0 1px; }
+  .benchmark-figure { border-radius: 16px; }
+  .benchmark-figure figcaption { padding: 16px 13px 10px; }
+  .chart { padding: 2px 13px 11px; }
+  .chart-row { grid-template-columns: 84px minmax(0, 1fr) 54px; gap: 8px; min-height: 38px; }
+  .chart-label { font-size: 11px; }
+  .chart-label small { font-size: 10px; }
+  .chart-number { font-size: 14px; }
+  .chart-track > span { height: 14px; }
+  .chart-axis { margin: 5px 62px 0 92px; }
+  .figure-footer { padding: 9px 13px 11px; gap: 8px; font-size: 11px; }
+  .overview > div { display: grid; gap: 2px; padding: 7px 9px 9px; }
+  .overview strong { font-size: 18px; }
+  .overview span { font-size: 11px; }
+  .workspace { padding-top: 24px; }
+  .workspace h2, .method h2 { font-size: 1.7rem; }
+  .row-count { font-size: 11px; }
+  .tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
+  .tab { padding: 8px 6px 8px 8px; gap: 3px; font-size: 12px; }
+  .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .search-box { grid-column: 1 / -1; width: 100%; }
+  .select-box { min-height: 37px; }
+  .mobile-sort { display: flex; grid-column: 1 / -1; }
+  .table-panel { overflow: visible; border: 0; background: transparent; }
+  .table-scroll { overflow: visible; }
+  table, #editing table, #turbo table { display: block; min-width: 0; }
+  table { background: transparent; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody { display: block; }
+  .record {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+    margin-bottom: 9px;
+    overflow: hidden;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    padding: 5px 9px;
+    background: var(--white);
+  }
+  .record td, .record th, .record .num {
+    display: block;
+    padding: 5px 3px;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    border-bottom: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .record td::before {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    content: attr(data-label);
+    font: 10px/1.3 var(--sans);
+  }
+  .record .col-model {
+    position: static;
+    width: auto;
+    min-width: 0;
+    padding: 6px 3px 7px;
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--soft-line);
+  }
+  .model-toggle strong { font-size: 16px; }
+  .record .col-source { width: auto; }
+  .record:nth-last-child(2) .col-model { border-bottom: 1px solid var(--soft-line); }
+  .record:hover :is(td, th) { background: transparent; }
+  .record:has(.model-toggle[aria-expanded="true"]) { margin-bottom: 0; border-radius: 12px 12px 0 0; }
+  .detail { display: block; margin-bottom: 9px; }
+  .detail td { display: block; border-radius: 0 0 12px 12px; border: 1px solid var(--line); border-top: 0; }
+  .detail-content { max-width: 100%; padding: 12px; }
+  .source-list { grid-template-columns: minmax(0, 1fr); }
+  .method { margin-top: 24px; padding-top: 23px; }
+}
+@media (max-width: 410px) {
+  .method-grid { grid-template-columns: 1fr; gap: 7px; }
+  .method-grid > div { padding: 12px; }
+}
+
+@media print {
+  :root, body { background: white; color: black; }
+  .wrap { width: 100%; }
+  .masthead { min-height: 36px; }
+  .hero { padding: 16px 0; }
+  .hero h1 { font-size: 36px; }
+  .benchmark-figure, .toolbar, .tabs, .empty, .chevron, .row-count, .site-footer a { display: none !important; }
+  .table-panel[hidden] { display: block !important; margin-top: 12px; }
+  .table-scroll { overflow: visible; }
+  table, #editing table, #turbo table { min-width: 0; }
+  .record .col-model, thead .col-model { position: static; min-width: 0; }
+  .record td, .record th, thead th { padding: 4px; font-size: 9px; }
+  .record { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+  <a href="#tables" class="skip-link">К таблицам</a>
+  <header class="site-header">
+    <div class="wrap masthead">
+      <a class="brand" href="#top">
+        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Стенд моделей
+      </a>
+      <div class="masthead-right">
+        <span class="edition"><time datetime="2026-12-05">05.12.2026</time></span>
+        <a href="#method">Как замеряли <span aria-hidden="true">↘</span></a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="top">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <div class="rig"><span aria-hidden="true"></span> RTX 5070 Ti · 16 ГБ VRAM</div>
+        <h1 id="title">Замеры локальных моделей</h1>
+        <p>Время загрузки, скорость работы, RAM, VRAM и размер весов.</p>
+        <p class="rig-meta">Core i7‑14700KF <span aria-hidden="true">/</span> 32–64 ГБ RAM <span aria-hidden="true">/</span> Windows 10</p>
+      </div>
+
+      <figure class="benchmark-figure" aria-describedby="chart-note">
+        <figcaption>
+          <div>
+            <span class="chart-kicker">Секунд на кадр · 1024 × 1024</span>
+            <strong>MOSS-Image SFT</strong>
+          </div>
+          <span class="chart-ratio" aria-label="Ускорение 17,7×">17,7×</span>
+        </figcaption>
+        <div class="chart" aria-label="Время генерации с Turbo LoRA и без неё">
+          <div class="chart-row base"><span class="chart-label">Без LoRA<small>50 шагов</small></span><span class="chart-track" aria-hidden="true"><span style="width:91.6250%"></span></span><span class="chart-number">21,99<small> с</small></span></div><div class="chart-row lora"><span class="chart-label">DMD 8-step<small>8 шагов</small></span><span class="chart-track" aria-hidden="true"><span style="width:8.9167%"></span></span><span class="chart-number">2,14<small> с</small></span></div><div class="chart-row lora"><span class="chart-label">Turbo 4-step<small>4 шага</small></span><span class="chart-track" aria-hidden="true"><span style="width:5.1667%"></span></span><span class="chart-number">1,24<small> с</small></span></div>
+          <div class="chart-axis" aria-hidden="true">
+            <span>0</span><span>6</span><span>12</span><span>18</span><span>24 с</span>
+          </div>
+        </div>
+        <div class="figure-footer">
+          <p id="chart-note">Один промпт и сид. Менялись шаги и CFG.</p>
+          <a href="#turbo" data-jump="turbo">К сравнению <span aria-hidden="true">↗</span></a>
+        </div>
+      </figure>
+    </section>
+
+    <aside class="overview" aria-label="Состав базы замеров">
+      <div><strong>32</strong><span>Конфигураций</span></div>
+      <div><strong>21</strong><span>Строк в архиве</span></div>
+      <div><strong>5</strong><span>Пар Turbo A/B</span></div>
+    </aside>
+
+    <section class="workspace" id="tables" aria-labelledby="results-title">
+      <div class="workspace-title">
+        <h2 id="results-title">Таблицы замеров</h2>
+        <span id="row-count" class="row-count" role="status"></span>
+      </div>
+      <nav class="tabs" aria-label="Таблицы замеров"><a class="tab" href="#generation" data-tab="generation">Генерация картинок<span>16</span></a><a class="tab" href="#editing" data-tab="editing">Редактирование<span>9</span></a><a class="tab" href="#text" data-tab="text">Текстовые модели<span>7</span></a><a class="tab" href="#turbo" data-tab="turbo">Turbo LoRA A/B<span>5</span></a></nav>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <label class="search-box">
+          <span class="search-icon" aria-hidden="true"></span>
+          <span class="sr-only">Поиск по модели</span>
+          <input type="search" id="model-search" placeholder="Модель, квант или LoRA" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="select-box">
+          <span class="sr-only">Наличие модели</span>
+          <select id="status-filter">
+            <option value="">Все статусы</option>
+            <option value="local">На диске</option>
+            <option value="archive">Архив</option>
+          </select>
+        </label>
+        <label class="select-box" id="mode-label">
+          <span class="sr-only">Режим ускорения</span>
+          <select id="mode-filter">
+            <option value="">Все режимы</option>
+            <option value="base">Без Turbo LoRA</option>
+            <option value="lora">С Turbo LoRA</option>
+            <option value="built-in">Turbo в модели</option>
+          </select>
+        </label>
+        <label class="select-box mobile-sort">
+          <span class="sr-only">Сортировка</span>
+          <select id="sort-mobile"></select>
+        </label>
+        <button class="reset" type="button" id="reset-filters" hidden>Сбросить</button>
+      </div>
+
+      <section class="table-panel" id="generation" aria-label="Генерация картинок"><div class="table-scroll" role="region" aria-label="Генерация картинок" tabindex="0"><table><caption class="sr-only">Генерация картинок</caption><thead><tr><th scope="col" class="col-model name" data-kind="name"><button type="button" class="sort-button" data-column="model">Модель</button></th><th scope="col" class="col-warm num" data-kind="num"><button type="button" class="sort-button" data-column="warm">Кадр, с</button></th><th scope="col" class="col-mode word" data-kind="word"><button type="button" class="sort-button" data-column="mode">Ускорение</button></th><th scope="col" class="col-resolution word" data-kind="word"><button type="button" class="sort-button" data-column="resolution">Размер кадра</button></th><th scope="col" class="col-steps num" data-kind="num"><button type="button" class="sort-button" data-column="steps">Шаги</button></th><th scope="col" class="col-format word" data-kind="word"><button type="button" class="sort-button" data-column="format">Формат и квант</button></th><th scope="col" class="col-loading num" data-kind="num"><button type="button" class="sort-button" data-column="loading">Загрузка, с</button></th><th scope="col" class="col-ram num" data-kind="num"><button type="button" class="sort-button" data-column="ram">Пик RAM, ГиБ</button></th><th scope="col" class="col-vram num" data-kind="num"><button type="button" class="sort-button" data-column="vram">Пик VRAM, ГиБ</button></th><th scope="col" class="col-weights num" data-kind="num"><button type="button" class="sort-button" data-column="weights">Веса, ГиБ</button></th><th scope="col" class="col-total num" data-kind="num"><button type="button" class="sort-button" data-column="total">Комплект, ГиБ</button></th><th scope="col" class="col-source word" data-kind="word"><button type="button" class="sort-button" data-column="source">Источник</button></th></tr></thead><tbody><tr class="record" id="moss-wide-50" data-status="local" data-mode="base" data-search="MOSS-Image SFT Safetensors · INT8 ConvRot Широкий план moss-wide-50 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-wide-50"><span><strong>MOSS-Image SFT</strong><small>Широкий план</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="21.99" data-label="Кадр, с">21,99</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="50" data-label="Шаги">50<small>CFG 3</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="5.041900051757693" data-label="Веса, ГиБ">5,04</td><td class="col-total num" data-value="12.194273376837373" data-label="Комплект, ГиБ">12,19</td><td class="col-source word" data-value="2026-11-30" data-label="Источник"><span class="chip chip-local">На диске</span><small>30.11.2026</small></td></tr><tr class="detail" id="detail-moss-wide-50" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>30.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>22,19 / 21,99 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3.5-9B W4A8 (6,84 ГиБ) · FLUX.2 VAE (0,31 ГиБ)</dd></div></dl><p>Сид 98211, второй кадр режима. Euler/simple, Skip Layer Guidance для слоя 22.</p><ul class="source-list"><li><strong>MOSS · широкий план</strong><code>comfy/.tmp/moss-turbo-trial/wide.log</code><p>Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="moss-wide-4" data-status="local" data-mode="lora" data-search="MOSS-Image SFT Safetensors · INT8 ConvRot Широкий план moss-wide-4 С Turbo LoRA akhaliq 4-step v2.0"><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-wide-4"><span><strong>MOSS-Image SFT</strong><small>Широкий план</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="1.24" data-label="Кадр, с">1,24</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>akhaliq 4-step v2.0 · сила 1</small></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Кадр целиком · 5,38 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="5.041900051757693" data-label="Веса, ГиБ">5,04</td><td class="col-total num" data-value="13.301780531182885" data-label="Комплект, ГиБ">13,3</td><td class="col-source word" data-value="2026-11-30" data-label="Источник"><span class="chip chip-local">На диске</span><small>30.11.2026</small></td></tr><tr class="detail" id="detail-moss-wide-4" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>30.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>5,38 / 1,24 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3.5-9B W4A8 (6,84 ГиБ) · FLUX.2 VAE (0,31 ГиБ) · akhaliq MOSS 4-step v2.0 (1,11 ГиБ)</dd></div></dl><p>Сид 98211, второй кадр режима. Первый кадр на сиде 424242 занял 5,38 с. Кэширование графа и повтор общего условия входят в этот сценарий.</p><ul class="source-list"><li><strong>MOSS · широкий план</strong><code>comfy/.tmp/moss-turbo-trial/wide.log</code><p>Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу.</p></li><li><a href="https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/blob/main/moss_image_sft_4step_v2.0.safetensors" target="_blank" rel="noopener">akhaliq · MOSS 4-step v2.0 ↗</a><p>Размер установленного адаптера 1 189 176 752 Б.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="moss-wide-8" data-status="local" data-mode="lora" data-search="MOSS-Image SFT Safetensors · INT8 ConvRot Широкий план moss-wide-8 С Turbo LoRA lodestones 8-step"><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-wide-8"><span><strong>MOSS-Image SFT</strong><small>Широкий план</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="2.14" data-label="Кадр, с">2,14</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>lodestones 8-step · сила 1</small></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="8" data-label="Шаги">8<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="5.041900051757693" data-label="Веса, ГиБ">5,04</td><td class="col-total num" data-value="13.301780575886369" data-label="Комплект, ГиБ">13,3</td><td class="col-source word" data-value="2026-11-30" data-label="Источник"><span class="chip chip-local">На диске</span><small>30.11.2026</small></td></tr><tr class="detail" id="detail-moss-wide-8" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>30.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>2,62 / 2,14 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3.5-9B W4A8 (6,84 ГиБ) · FLUX.2 VAE (0,31 ГиБ) · lodestones DMD 8-step (1,11 ГиБ)</dd></div></dl><p>Сид 98211, второй кадр режима. В журнале два сида на каждый режим. На общем плане 8 шагов лучше сохранили лица в этом сравнении.</p><ul class="source-list"><li><strong>MOSS · широкий план</strong><code>comfy/.tmp/moss-turbo-trial/wide.log</code><p>Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу.</p></li><li><a href="https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd" target="_blank" rel="noopener">lodestones · MOSS 8-step DMD ↗</a><p>В прогоне использован локальный адаптер moss_image_sft_8step_dmd_lodestones.safetensors, 1 189 176 800 Б.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="moss-vram" data-status="local" data-mode="base" data-search="MOSS-Image SFT Safetensors · INT8 ConvRot Ручной промпт · кафе moss-vram Без Turbo LoRA "><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-vram"><span><strong>MOSS-Image SFT</strong><small>Ручной промпт · кафе</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="12.204" data-label="Кадр, с">12,2<small>отдельный прогон</small></td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="25" data-label="Шаги">25<small>CFG 3</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="14.5345501154661" data-label="Пик VRAM, ГиБ">14,53<small>вся карта, снимки CUDA</small></td><td class="col-weights num" data-value="5.041900051757693" data-label="Веса, ГиБ">5,04</td><td class="col-total num" data-value="12.194273376837373" data-label="Комплект, ГиБ">12,19</td><td class="col-source word" data-value="2026-11-06" data-label="Источник"><span class="chip chip-local">На диске</span><small>06.11.2026</small></td></tr><tr class="detail" id="detail-moss-vram" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>06.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3.5-9B W4A8 (6,84 ГиБ) · FLUX.2 VAE (0,31 ГиБ)</dd></div></dl><p>Отдельный прогон для наблюдения за памятью. 12,204 с за один полный кадр. Состояние прогрева этого кадра не установлено.</p><ul class="source-list"><li><strong>MOSS · проверка памяти</strong><code>comfy/model-migrations/moss-image-20261106/t2i-manual-verification.json</code><p>12,204 с и peak_device_used_bytes = 15 606 354 352. Это максимум по записанным снимкам всего CUDA-устройства.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="krea-8" data-status="local" data-mode="built-in" data-search="Krea 2 Turbo Safetensors · FP8 scaled FP8, 8 шагов krea-8 Turbo в модели "><th scope="row" class="col-model name" data-value="Krea 2 Turbo" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-krea-8"><span><strong>Krea 2 Turbo</strong><small>FP8, 8 шагов</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="8.8" data-label="Кадр, с">8,8</td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="8" data-label="Шаги">8</td><td class="col-format word" data-value="Safetensors · FP8 scaled" data-label="Формат и квант">Safetensors · FP8 scaled</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Кадр целиком · 29,1 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="12.239190548658371" data-label="Веса, ГиБ">12,24</td><td class="col-total num" data-value="17.357994800433517" data-label="Комплект, ГиБ">17,36</td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-local">На диске</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-krea-8" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-4B FP8 scaled (4,88 ГиБ) · Qwen Image VAE (0,24 ГиБ)</dd></div></dl><p>Euler/simple, batch 1. На 2 Мп в той же серии — 17,9 с. Холодный кадр 29,1 с включает загрузку и рендер.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li><li><a href="https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_krea2_turbo_t2i.json" target="_blank" rel="noopener">Comfy-Org · Krea 2 Turbo FP8 ↗</a><p>Размеры DiT, энкодера и VAE сверены по локальным файлам этой сборки.</p></li></ul></div></td></tr><tr class="record" id="anima-old-8" data-status="archive" data-mode="built-in" data-search="Anima Turbo v1.1 Safetensors · 2B Исходный 2B-чекпоинт anima-old-8 Turbo в модели "><th scope="row" class="col-model name" data-value="Anima Turbo v1.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-anima-old-8"><span><strong>Anima Turbo v1.1</strong><small>Исходный 2B-чекпоинт</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="2.0" data-label="Кадр, с">2</td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="8" data-label="Шаги">8<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · 2B" data-label="Формат и квант">Safetensors · 2B</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Кадр целиком · 7,7 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="3.632158041000366" data-label="Веса, ГиБ">≈3,63</td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-anima-old-8" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>Исходная сборка удалена 16 сентября. На 1024 × 1536 было 3,0 с, на 1536² — 4,9 с.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li></ul></div></td></tr><tr class="record" id="anima-q4-8" data-status="local" data-mode="built-in" data-search="Anima Turbo v1.1 GGUF · Q4_K_M Первый кадр GGUF anima-q4-8 Turbo в модели "><th scope="row" class="col-model name" data-value="Anima Turbo v1.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-anima-q4-8"><span><strong>Anima Turbo v1.1</strong><small>Первый кадр GGUF</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="" data-label="Кадр, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="512 × 512" data-label="Размер кадра">512 × 512</td><td class="col-steps num" data-value="8" data-label="Шаги">8<small>CFG 1</small></td><td class="col-format word" data-value="GGUF · Q4_K_M" data-label="Формат и квант">GGUF · Q4_K_M</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Кадр целиком · 21,81 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="1.2893296480178833" data-label="Веса, ГиБ">1,29</td><td class="col-total num" data-value="2.6359674613922834" data-label="Комплект, ГиБ">2,64</td><td class="col-source word" data-value="2026-12-03" data-label="Источник"><span class="chip chip-local">На диске</span><small>03.12.2026</small></td></tr><tr class="detail" id="detail-anima-q4-8" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>03.12.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3 0.6B Base (1,11 ГиБ) · Qwen Image VAE (0,24 ГиБ)</dd></div></dl><p>Один кадр нового изолированного процесса. Значение включает загрузку и вывод изображения. Отдельный тёплый кадр для Q4 не записан.</p><ul class="source-list"><li><strong>Anima Q4 · изолированный запуск</strong><code>comfy/.tmp/anima-gpu-probe-153041/comfy.log</code><p>В журнале 21,81 с за первый кадр. prompt.json подтверждает 512 × 512, 8 шагов, CFG 1 и три файла весов.</p></li><li><a href="https://huggingface.co/vanes430/Anima-Turbo-V1.1-GGUF" target="_blank" rel="noopener">vanes430 · Anima Turbo v1.1 GGUF ↗</a><code>comfy/.tmp/anima-turbo-download.json</code><p>Размеры DiT и Qwen3 0.6B взяты из проверенного манифеста. VAE измерен на диске.</p></li></ul></div></td></tr><tr class="record" id="nova-28" data-status="archive" data-mode="base" data-search="Nova Anime XL IL v1.9 Safetensors · Illustrious / SDXL IL v1.9 nova-28 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Nova Anime XL IL v1.9" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-nova-28"><span><strong>Nova Anime XL IL v1.9</strong><small>IL v1.9</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="6.1" data-label="Кадр, с">6,1</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="28" data-label="Шаги">28<small>CFG 5</small></td><td class="col-format word" data-value="Safetensors · Illustrious / SDXL" data-label="Формат и квант">Safetensors · Illustrious / SDXL</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Кадр целиком · 14,2 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.05359673500061" data-label="Веса, ГиБ">≈6,05</td><td class="col-total num" data-value="6.05359673500061" data-label="Комплект, ГиБ">≈6,05</td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-nova-28" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>В сентябрьской серии Nova оставалась на диске после чистки. Точного чекпоинта в текущей папке checkpoints нет. Дополнительный замер 1024 × 1536 — 8,9 с.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li></ul></div></td></tr><tr class="record" id="hassaku-base" data-status="archive" data-mode="base" data-search="Hassaku Anima v1.3 Safetensors · Anima Портрет в броне hassaku-base Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Hassaku Anima v1.3" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-hassaku-base"><span><strong>Hassaku Anima v1.3</strong><small>Портрет в броне</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="10.62" data-label="Кадр, с">10,62</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="832 × 1216" data-label="Размер кадра">832 × 1216</td><td class="col-steps num" data-value="25" data-label="Шаги">25<small>CFG 3,5</small></td><td class="col-format word" data-value="Safetensors · Anima" data-label="Формат и квант">Safetensors · Anima</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="" data-label="Веса, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-hassaku-base" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>Сэмплер er_sde. Архивный замер с одним и тем же набором сюжетов для Anima-файнтюнов.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li></ul></div></td></tr><tr class="record" id="hassaku-dmd" data-status="archive" data-mode="lora" data-search="Hassaku Anima v1.3 Safetensors · Anima Портрет в броне hassaku-dmd С Turbo LoRA TURBO for ANIMA v2.9"><th scope="row" class="col-model name" data-value="Hassaku Anima v1.3" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-hassaku-dmd"><span><strong>Hassaku Anima v1.3</strong><small>Портрет в броне</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="2.07" data-label="Кадр, с">2,07</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>TURBO for ANIMA v2.9</small></td><td class="col-resolution word" data-value="832 × 1216" data-label="Размер кадра">832 × 1216</td><td class="col-steps num" data-value="8" data-label="Шаги">8<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · Anima" data-label="Формат и квант">Safetensors · Anima</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="" data-label="Веса, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-hassaku-dmd" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>Euler/simple. В отчёте первый проход после подключения LoRA занял около 10 с, включая патч весов и рендер.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li><li><a href="https://civitai.com/models/2619830" target="_blank" rel="noopener">TURBO for ANIMA · v2.9 ↗</a><p>Версия адаптера указана в отчёте сентября. Точный вес LoRA и её сила для этого прогона не записаны.</p></li></ul></div></td></tr><tr class="record" id="hoseki-dmd" data-status="archive" data-mode="lora" data-search="Hōseki LustrousMix v1.0 Safetensors · Anima Портрет в броне hoseki-dmd С Turbo LoRA TURBO for ANIMA v2.9"><th scope="row" class="col-model name" data-value="Hōseki LustrousMix v1.0" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-hoseki-dmd"><span><strong>Hōseki LustrousMix v1.0</strong><small>Портрет в броне</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="2.02" data-label="Кадр, с">2,02</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>TURBO for ANIMA v2.9</small></td><td class="col-resolution word" data-value="832 × 1216" data-label="Размер кадра">832 × 1216</td><td class="col-steps num" data-value="8" data-label="Шаги">8<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · Anima" data-label="Формат и квант">Safetensors · Anima</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="" data-label="Веса, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-hoseki-dmd" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>Euler/simple. В сохранённой серии есть результат с Turbo LoRA.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li><li><a href="https://civitai.com/models/2619830" target="_blank" rel="noopener">TURBO for ANIMA · v2.9 ↗</a><p>Версия адаптера указана в отчёте сентября. Точный вес LoRA и её сила для этого прогона не записаны.</p></li></ul></div></td></tr><tr class="record" id="q21-gen-25" data-status="archive" data-mode="base" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot T2I · CFG 1 q21-gen-25 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-gen-25"><span><strong>Qwen-Image 2.1</strong><small>T2I · CFG 1</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="8.4" data-label="Кадр, с">8,4</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="25" data-label="Шаги">25<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.099128916859627" data-label="Комплект, ГиБ">≈16,1</td><td class="col-source word" data-value="2026-09-21" data-label="Источник"><span class="chip chip-archive">Архив</span><small>21.09.2026</small></td></tr><tr class="detail" id="detail-q21-gen-25" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>21.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>7,5 / 8,4 / 8,4 / 8,4 / 8,5 / 8,5 / 8,5 / 8,6 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ)</dd></div></dl><p>Среднее из журнала по восьми заданиям с одним сидом. Формат кадра менялся по заданию.</p><ul class="source-list"><li><strong>Qwen 2.1 · журнал Comfy Bench</strong><code>comfy/bench/run1.log</code><p>Средние по восьми заданиям генерации. Времена сняты между execution_start и execution_success после отдельного прогрева.</p></li><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-gen-4" data-status="archive" data-mode="lora" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot T2I · Viggle q21-gen-4 С Turbo LoRA Viggle v0.1 · r64"><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-gen-4"><span><strong>Qwen-Image 2.1</strong><small>T2I · Viggle</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="2.6" data-label="Кадр, с">2,6</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>Viggle v0.1 · r64 · сила 1</small></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.415622882544994" data-label="Комплект, ГиБ">≈16,42</td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-gen-4" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ) · Viggle 4-step r64 (0,32 ГиБ)</dd></div></dl><p>Среднее из архивного отчёта стенда T2I. Покадровая выборка этого прогона не сохранилась.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/blob/main/Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors" target="_blank" rel="noopener">Viggle · 4-step r64 ↗</a><p>Файл по нынешнему указателю издателя весит 339 832 808 Б. Хеш сентябрьской копии не сохранился, поэтому итоговый размер комплекта указан приблизительно.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-gen-40" data-status="archive" data-mode="base" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot T2I · CFG 3 q21-gen-40 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-gen-40"><span><strong>Qwen-Image 2.1</strong><small>T2I · CFG 3</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="23.8" data-label="Кадр, с">23,8</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="40" data-label="Шаги">40<small>CFG 3</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.099128916859627" data-label="Комплект, ГиБ">≈16,1</td><td class="col-source word" data-value="2026-09-21" data-label="Источник"><span class="chip chip-archive">Архив</span><small>21.09.2026</small></td></tr><tr class="detail" id="detail-q21-gen-40" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>21.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>23 / 24,2 / 24,1 / 23,8 / 23,9 / 24,1 / 23,7 / 23,9 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ)</dd></div></dl><p>Среднее из журнала по восьми заданиям с одним сидом. Формат кадра менялся по заданию.</p><ul class="source-list"><li><strong>Qwen 2.1 · журнал Comfy Bench</strong><code>comfy/bench/run1.log</code><p>Средние по восьми заданиям генерации. Времена сняты между execution_start и execution_success после отдельного прогрева.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="h3-w4-gen" data-status="archive" data-mode="base" data-search="MiniMax H3 Image Safetensors · W4A8 Текст в кадре h3-w4-gen Без Turbo LoRA "><th scope="row" class="col-model name" data-value="MiniMax H3 Image" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-h3-w4-gen"><span><strong>MiniMax H3 Image</strong><small>Текст в кадре</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="9.583" data-label="Кадр, с">9,58<small>отдельный прогон</small></td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="2048 × 2048" data-label="Размер кадра">2048 × 2048</td><td class="col-steps num" data-value="6" data-label="Шаги">6<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · W4A8" data-label="Формат и квант">Safetensors · W4A8</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="11.68790695257485" data-label="Веса, ГиБ">11,69</td><td class="col-total num" data-value="27.385952317155898" data-label="Комплект, ГиБ">27,39</td><td class="col-source word" data-value="2026-11-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.11.2026</small></td></tr><tr class="detail" id="detail-h3-w4-gen" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-32B NVFP4/AWQ (14,61 ГиБ) · MiniMax H3 Image VAE (1,09 ГиБ)</dd></div></dl><p>Один проход text_ru из расширенной серии. Веса W4A8 и энкодер 32B NVFP4. Автопромптер в размер комплекта не включён.</p><ul class="source-list"><li><a href="https://huggingface.co/Comfy-Org/MiniMax-H3-Image/tree/892de7cb61df49753bf15145a711154803a355cb/diffusion_models" target="_blank" rel="noopener">H3 Image W4A8 · журнал миграции ↗</a><code>comfy/model-migrations/q21-to-h3-image-20261110/benchmark-summary.json</code><p>Сырые времена, серии и разрешения сверены с RESULTS.md и исходными API-графами. W4A8 удалён 11 ноября после перехода на INT8.</p></li></ul></div></td></tr><tr class="record" id="h3-int8-gen" data-status="local" data-mode="base" data-search="MiniMax H3 Image Safetensors · INT8 ConvRot Проверка после смены веса h3-int8-gen Без Turbo LoRA "><th scope="row" class="col-model name" data-value="MiniMax H3 Image" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-h3-int8-gen"><span><strong>MiniMax H3 Image</strong><small>Проверка после смены веса</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="16.086" data-label="Кадр, с">16,09<small>отдельный прогон</small></td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="2048 × 2048" data-label="Размер кадра">2048 × 2048</td><td class="col-steps num" data-value="6" data-label="Шаги">6<small>CFG 1</small></td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="19.538509475067258" data-label="Веса, ГиБ">19,54</td><td class="col-total num" data-value="35.236554839648306" data-label="Комплект, ГиБ">35,24</td><td class="col-source word" data-value="2026-11-11" data-label="Источник"><span class="chip chip-local">На диске</span><small>11.11.2026</small></td></tr><tr class="detail" id="detail-h3-int8-gen" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>11.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-32B NVFP4/AWQ (14,61 ГиБ) · MiniMax H3 Image VAE (1,09 ГиБ)</dd></div></dl><p>Одиночная проверка нового INT8-файла. Сценарий отличается от прогона W4A8.</p><ul class="source-list"><li><a href="https://huggingface.co/Comfy-Org/MiniMax-H3-Image/blob/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors" target="_blank" rel="noopener">H3 Image INT8 · проверочный кадр ↗</a><code>comfy/model-migrations/q21-to-h3-image-20261110/int8-smoke-result-20261111.json</code><p>Граф int8-smoke-request подтверждает шесть шагов, CFG 1, ноль референсов и 2048 × 2048.</p></li></ul></div></td></tr></tbody></table></div></section><section class="table-panel" id="editing" aria-label="Редактирование"><div class="table-scroll" role="region" aria-label="Редактирование" tabindex="0"><table><caption class="sr-only">Редактирование</caption><thead><tr><th scope="col" class="col-model name" data-kind="name"><button type="button" class="sort-button" data-column="model">Модель</button></th><th scope="col" class="col-warm num" data-kind="num"><button type="button" class="sort-button" data-column="warm">Правка, с</button></th><th scope="col" class="col-mode word" data-kind="word"><button type="button" class="sort-button" data-column="mode">Ускорение</button></th><th scope="col" class="col-resolution word" data-kind="word"><button type="button" class="sort-button" data-column="resolution">Размер кадра</button></th><th scope="col" class="col-steps num" data-kind="num"><button type="button" class="sort-button" data-column="steps">Шаги</button></th><th scope="col" class="col-task word" data-kind="word"><button type="button" class="sort-button" data-column="task">Тип правки</button></th><th scope="col" class="col-refs num" data-kind="num"><button type="button" class="sort-button" data-column="refs">Реф.</button></th><th scope="col" class="col-format word" data-kind="word"><button type="button" class="sort-button" data-column="format">Формат и квант</button></th><th scope="col" class="col-loading num" data-kind="num"><button type="button" class="sort-button" data-column="loading">Загрузка, с</button></th><th scope="col" class="col-ram num" data-kind="num"><button type="button" class="sort-button" data-column="ram">Пик RAM, ГиБ</button></th><th scope="col" class="col-vram num" data-kind="num"><button type="button" class="sort-button" data-column="vram">Пик VRAM, ГиБ</button></th><th scope="col" class="col-weights num" data-kind="num"><button type="button" class="sort-button" data-column="weights">Веса, ГиБ</button></th><th scope="col" class="col-total num" data-kind="num"><button type="button" class="sort-button" data-column="total">Комплект, ГиБ</button></th><th scope="col" class="col-source word" data-kind="word"><button type="button" class="sort-button" data-column="source">Источник</button></th></tr></thead><tbody><tr class="record" id="q21-edit-25" data-status="archive" data-mode="base" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot Набор правок · CFG 1 q21-edit-25 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-edit-25"><span><strong>Qwen-Image 2.1</strong><small>Набор правок · CFG 1</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="14.5" data-label="Правка, с">14,5</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="25" data-label="Шаги">25<small>CFG 1</small></td><td class="col-task word" data-value="Набор Edit" data-label="Тип правки">Набор Edit</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.099128916859627" data-label="Комплект, ГиБ">≈16,1</td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-edit-25" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ)</dd></div></dl><p>Среднее в повторе 23 сентября. Задачи включают очки, фон, одежду, ракурс, бейдж и удаление предмета.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-edit-4" data-status="archive" data-mode="lora" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot Набор правок · Viggle q21-edit-4 С Turbo LoRA Viggle v0.1 · r64"><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-edit-4"><span><strong>Qwen-Image 2.1</strong><small>Набор правок · Viggle</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="6.4" data-label="Правка, с">6,4</td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>Viggle v0.1 · r64 · сила 1</small></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-task word" data-value="Набор Edit" data-label="Тип правки">Набор Edit</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.415622882544994" data-label="Комплект, ГиБ">≈16,42</td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-edit-4" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ) · Viggle 4-step r64 (0,32 ГиБ)</dd></div></dl><p>Среднее из отчёта стенда. Простые правки удалось повторить, ракурс остался слабым.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/blob/main/Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors" target="_blank" rel="noopener">Viggle · 4-step r64 ↗</a><p>Файл по нынешнему указателю издателя весит 339 832 808 Б. Хеш сентябрьской копии не сохранился, поэтому итоговый размер комплекта указан приблизительно.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-edit-40-c1" data-status="archive" data-mode="base" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot Набор правок · CFG 1 q21-edit-40-c1 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-edit-40-c1"><span><strong>Qwen-Image 2.1</strong><small>Набор правок · CFG 1</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="20.6" data-label="Правка, с">20,6</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="40" data-label="Шаги">40<small>CFG 1</small></td><td class="col-task word" data-value="Набор Edit" data-label="Тип правки">Набор Edit</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.099128916859627" data-label="Комплект, ГиБ">≈16,1</td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-edit-40-c1" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ)</dd></div></dl><p>Контроль CFG 1 при увеличенном числе шагов.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-edit-40-c3" data-status="archive" data-mode="base" data-search="Qwen-Image 2.1 Safetensors · INT8 ConvRot Набор правок · CFG 3 q21-edit-40-c3 Без Turbo LoRA "><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-edit-40-c3"><span><strong>Qwen-Image 2.1</strong><small>Набор правок · CFG 3</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="37.5" data-label="Правка, с">37,5</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="40" data-label="Шаги">40<small>CFG 3</small></td><td class="col-task word" data-value="Набор Edit" data-label="Тип правки">Набор Edit</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="6.761401891708374" data-label="Веса, ГиБ">≈6,76</td><td class="col-total num" data-value="16.099128916859627" data-label="Комплект, ГиБ">≈16,1</td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-edit-40-c3" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-8B INT8 ConvRot (8,71 ГиБ) · Qwen-Image 2.1 VAE BF16 (0,63 ГиБ)</dd></div></dl><p>При CFG 3 лучше сработали круглые очки, стилизация и изменение ракурса.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="krea-identity" data-status="archive" data-mode="built-in" data-search="Krea 2 Turbo Safetensors · FP8 scaled Identity Edit v1.2 krea-identity Turbo в модели "><th scope="row" class="col-model name" data-value="Krea 2 Turbo" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-krea-identity"><span><strong>Krea 2 Turbo</strong><small>Identity Edit v1.2</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="33.7" data-label="Правка, с">33,7</td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="1024 × 1024" data-label="Размер кадра">1024 × 1024</td><td class="col-steps num" data-value="10" data-label="Шаги">10<small>CFG 1</small></td><td class="col-task word" data-value="Набор Edit" data-label="Тип правки">Набор Edit</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · FP8 scaled" data-label="Формат и квант">Safetensors · FP8 scaled</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="12.239190548658371" data-label="Веса, ГиБ">12,24</td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-21" data-label="Источник"><span class="chip chip-archive">Архив</span><small>21.09.2026</small></td></tr><tr class="detail" id="detail-krea-identity" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>21.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>28,9 / 37,3 / 30,2 / 34,8 / 39 / 35,3 / 30,2 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-4B FP8 scaled (4,88 ГиБ) · Qwen Image VAE (0,24 ГиБ) · Identity Edit v1.2 r128</dd></div></dl><p>Identity Edit — адаптер для правки. Установленный v2 отличается от v1.2 из этого замера.</p><ul class="source-list"><li><strong>Krea 2 Identity Edit · семь заданий</strong><code>comfy/bench/run2.log</code><p>Среднее по семи правкам с одной фотографией. Архивный workflow из removed-20260922 указывает Identity Edit v1.2 r128 и CFG 1.</p></li><li><a href="https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_krea2_turbo_t2i.json" target="_blank" rel="noopener">Comfy-Org · Krea 2 Turbo FP8 ↗</a><p>Размеры DiT, энкодера и VAE сверены по локальным файлам этой сборки.</p></li></ul></div></td></tr><tr class="record" id="fibo-edit-1" data-status="local" data-mode="built-in" data-search="FIBO 2 Edit Turbo Safetensors · INT8 ConvRot Один референс fibo-edit-1 Turbo в модели "><th scope="row" class="col-model name" data-value="FIBO 2 Edit Turbo" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-fibo-edit-1"><span><strong>FIBO 2 Edit Turbo</strong><small>Один референс</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="5" data-label="Правка, с">≈5<small>отдельный прогон</small></td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-task word" data-value="Правка всего кадра" data-label="Тип правки">Правка всего кадра</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="7.831084052100778" data-label="Веса, ГиБ">7,83</td><td class="col-total num" data-value="12.669091118499637" data-label="Комплект, ГиБ">12,67</td><td class="col-source word" data-value="2026-10-26" data-label="Источник"><span class="chip chip-local">На диске</span><small>26.10.2026</small></td></tr><tr class="detail" id="detail-fibo-edit-1" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>26.10.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-4B INT8 ConvRot (4,52 ГиБ) · FLUX.2 VAE (0,31 ГиБ)</dd></div></dl><p>В отчёте округлено до ~5 с на кадр. Замер включает весь граф, режим прогрева не указан.</p><ul class="source-list"><li><a href="https://huggingface.co/theunlikely/Fibo-2.0-edit-turbo-ComfyUI" target="_blank" rel="noopener">FIBO 2 · тесты правок ↗</a><code>comfy/handle/claude-memory/global/fibo-nsfw-edit-bench.md</code><p>Время из локального отчёта за 26 октября, размеры из файлов трёх компонентов. Четыре шага сверены с графом Fibo Турбо Правка.</p></li></ul></div></td></tr><tr class="record" id="fibo-edit-2" data-status="local" data-mode="built-in" data-search="FIBO 2 Edit Turbo Safetensors · INT8 ConvRot Два референса fibo-edit-2 Turbo в модели "><th scope="row" class="col-model name" data-value="FIBO 2 Edit Turbo" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-fibo-edit-2"><span><strong>FIBO 2 Edit Turbo</strong><small>Два референса</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="8" data-label="Правка, с">≈8<small>отдельный прогон</small></td><td class="col-mode word" data-value="Turbo в модели" data-label="Ускорение"><span class="chip chip-built-in">Turbo в модели</span></td><td class="col-resolution word" data-value="≈ 1 Мп" data-label="Размер кадра">≈ 1 Мп</td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-task word" data-value="Правка с фото B" data-label="Тип правки">Правка с фото B</td><td class="col-refs num" data-value="2" data-label="Реф.">2</td><td class="col-format word" data-value="Safetensors · INT8 ConvRot" data-label="Формат и квант">Safetensors · INT8 ConvRot</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="7.831084052100778" data-label="Веса, ГиБ">7,83</td><td class="col-total num" data-value="12.669091118499637" data-label="Комплект, ГиБ">12,67</td><td class="col-source word" data-value="2026-10-26" data-label="Источник"><span class="chip chip-local">На диске</span><small>26.10.2026</small></td></tr><tr class="detail" id="detail-fibo-edit-2" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>26.10.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-4B INT8 ConvRot (4,52 ГиБ) · FLUX.2 VAE (0,31 ГиБ)</dd></div></dl><p>В отчёте округлено до ~8 с на кадр с фото B. Задача отличается от варианта с одним фото.</p><ul class="source-list"><li><a href="https://huggingface.co/theunlikely/Fibo-2.0-edit-turbo-ComfyUI" target="_blank" rel="noopener">FIBO 2 · тесты правок ↗</a><code>comfy/handle/claude-memory/global/fibo-nsfw-edit-bench.md</code><p>Время из локального отчёта за 26 октября, размеры из файлов трёх компонентов. Четыре шага сверены с графом Fibo Турбо Правка.</p></li></ul></div></td></tr><tr class="record" id="h3-w4-edit" data-status="archive" data-mode="base" data-search="MiniMax H3 Image Safetensors · W4A8 Замена телефона h3-w4-edit Без Turbo LoRA "><th scope="row" class="col-model name" data-value="MiniMax H3 Image" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-h3-w4-edit"><span><strong>MiniMax H3 Image</strong><small>Замена телефона</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="15.692" data-label="Правка, с">15,69</td><td class="col-mode word" data-value="Без Turbo LoRA" data-label="Ускорение"><span class="chip chip-base">Без Turbo LoRA</span></td><td class="col-resolution word" data-value="1792 × 2400" data-label="Размер кадра">1792 × 2400</td><td class="col-steps num" data-value="6" data-label="Шаги">6<small>CFG 1</small></td><td class="col-task word" data-value="Замена предмета" data-label="Тип правки">Замена предмета</td><td class="col-refs num" data-value="1" data-label="Реф.">1</td><td class="col-format word" data-value="Safetensors · W4A8" data-label="Формат и квант">Safetensors · W4A8</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="11.68790695257485" data-label="Веса, ГиБ">11,69</td><td class="col-total num" data-value="27.385952317155898" data-label="Комплект, ГиБ">27,39</td><td class="col-source word" data-value="2026-11-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.11.2026</small></td></tr><tr class="detail" id="detail-h3-w4-edit" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div><div><dt>Записанные проходы</dt><dd>24,995 / 15,724 / 15,66 с</dd></div><div><dt>Дополнительные веса</dt><dd>Qwen3-VL-32B NVFP4/AWQ (14,61 ГиБ) · MiniMax H3 Image VAE (1,09 ГиБ)</dd></div></dl><p>Среднее двух повторных кадров после первого запуска серии. Исходный отчёт приводит медиану по всем трём кадрам 15,724 с.</p><ul class="source-list"><li><a href="https://huggingface.co/Comfy-Org/MiniMax-H3-Image/tree/892de7cb61df49753bf15145a711154803a355cb/diffusion_models" target="_blank" rel="noopener">H3 Image W4A8 · журнал миграции ↗</a><code>comfy/model-migrations/q21-to-h3-image-20261110/benchmark-summary.json</code><p>Сырые времена, серии и разрешения сверены с RESULTS.md и исходными API-графами. W4A8 удалён 11 ноября после перехода на INT8.</p></li></ul></div></td></tr><tr class="record" id="qwen-2511-lightning" data-status="archive" data-mode="lora" data-search="Qwen-Image-Edit 2511 Safetensors · FP8 Abliterated v1.6 qwen-2511-lightning С Turbo LoRA Lightning v1.0 BF16"><th scope="row" class="col-model name" data-value="Qwen-Image-Edit 2511" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-qwen-2511-lightning"><span><strong>Qwen-Image-Edit 2511</strong><small>Abliterated v1.6</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-warm num" data-value="25" data-label="Правка, с">≈25<small>отдельный прогон</small></td><td class="col-mode word" data-value="С Turbo LoRA" data-label="Ускорение"><span class="chip chip-lora">С Turbo LoRA</span><small>Lightning v1.0 BF16</small></td><td class="col-resolution word" data-value="" data-label="Размер кадра"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-steps num" data-value="4" data-label="Шаги">4<small>CFG 1</small></td><td class="col-task word" data-value="Правка по промпту" data-label="Тип правки">Правка по промпту</td><td class="col-refs num" data-value="" data-label="Реф."><span class="dash" aria-label="Нет замера">—</span></td><td class="col-format word" data-value="Safetensors · FP8" data-label="Формат и квант">Safetensors · FP8</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-weights num" data-value="" data-label="Веса, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>19 ГБ по отчёту</small></td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-08-24" data-label="Источник"><span class="chip chip-archive">Архив</span><small>24.08.2026</small></td></tr><tr class="detail" id="detail-qwen-2511-lightning" hidden><td colspan="14"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>24.08.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>ComfyUI</dd></div></dl><p>В заметке указано около 25 с на правку и 19 ГБ для файла FP8. Разрешение и точные байты в архиве отсутствуют. Замер относится к отдельному адаптеру Lightning.</p><ul class="source-list"><li><a href="https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning" target="_blank" rel="noopener">Qwen Edit 2511 · архивный стек ↗</a><code>comfy/handle/claude-memory/global/qwen-edit-stack.md</code><p>Исторический отчёт об установке и работе с Lightning BF16. При проверке 21 сентября исходный FP8-чекпоинт и адаптер уже отсутствовали.</p></li></ul></div></td></tr></tbody></table></div></section><section class="table-panel" id="text" aria-label="Текстовые модели"><div class="table-scroll" role="region" aria-label="Текстовые модели" tabindex="0"><table><caption class="sr-only">Текстовые модели</caption><thead><tr><th scope="col" class="col-model name" data-kind="name"><button type="button" class="sort-button" data-column="model">Модель</button></th><th scope="col" class="col-tps num" data-kind="num"><button type="button" class="sort-button" data-column="tps">Ток/с</button></th><th scope="col" class="col-ttft num" data-kind="num"><button type="button" class="sort-button" data-column="ttft">TTFT, с</button></th><th scope="col" class="col-prompt num" data-kind="num"><button type="button" class="sort-button" data-column="prompt">Токенов на входе</button></th><th scope="col" class="col-engine word" data-kind="word"><button type="button" class="sort-button" data-column="engine">Движок</button></th><th scope="col" class="col-format word" data-kind="word"><button type="button" class="sort-button" data-column="format">Формат и квант</button></th><th scope="col" class="col-loading num" data-kind="num"><button type="button" class="sort-button" data-column="loading">Загрузка, с</button></th><th scope="col" class="col-ram num" data-kind="num"><button type="button" class="sort-button" data-column="ram">Пик RAM, ГиБ</button></th><th scope="col" class="col-vram num" data-kind="num"><button type="button" class="sort-button" data-column="vram">Пик VRAM, ГиБ</button></th><th scope="col" class="col-weights num" data-kind="num"><button type="button" class="sort-button" data-column="weights">Веса, ГиБ</button></th><th scope="col" class="col-total num" data-kind="num"><button type="button" class="sort-button" data-column="total">Комплект, ГиБ</button></th><th scope="col" class="col-source word" data-kind="word"><button type="button" class="sort-button" data-column="source">Источник</button></th></tr></thead><tbody><tr class="record" id="qwen4-short" data-status="local" data-mode="" data-search="Qwen4-35B-A3B GGUF → native · UD-Q5_K_M Короткие запросы · окно 32 768 qwen4-short  "><th scope="row" class="col-model name" data-value="Qwen4-35B-A3B" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-qwen4-short"><span><strong>Qwen4-35B-A3B</strong><small>Короткие запросы · окно 32 768</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="124.61" data-label="Ток/с">124,61</td><td class="col-ttft num" data-value="0.245" data-label="TTFT, с">0,245</td><td class="col-prompt num" data-value="49" data-label="Токенов на входе">49–69</td><td class="col-engine word" data-value="Strata 0.1.74.4" data-label="Движок">Strata 0.1.74.4</td><td class="col-format word" data-value="GGUF → native · UD-Q5_K_M" data-label="Формат и квант">GGUF → native · UD-Q5_K_M</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span><small>Смена режима · 65,16 с</small></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>51,37 · снимок</small></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>Свободно 709 МиБ</small></td><td class="col-weights num" data-value="39.467743664979935" data-label="Веса, ГиБ">39,47</td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-12-05" data-label="Источник"><span class="chip chip-local">На диске</span><small>05.12.2026</small></td></tr><tr class="detail" id="detail-qwen4-short" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>05.12.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>Strata 0.1.74.4</dd></div><div><dt>Запросов</dt><dd>4</dd></div><div><dt>RAM · вся система · максимум 4 снимков после ответов</dt><dd>51,37 ГиБ</dd></div><div><dt>Свободная VRAM после загрузки</dt><dd>709 МиБ по журналу Strata</dd></div></dl><p>Медианы четырёх коротких запросов. Показан размер двух исходных шардов; рабочий конфиг читает преобразованный trunk40 и native-пакет. 65,16 с записаны отдельно на смену активного режима FavBar до готовности API. Это время включает переключение сервиса.</p><ul class="source-list"><li><strong>Strata · локальный Qwen4 Q5</strong><code>Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/qwen4-results.json</code><p>SSE-клиент засёк первый и последний фрагменты. Скорость = (число токенов − 1) / интервал между ними. RAM снята после каждого запроса для всей системы.</p></li></ul></div></td></tr><tr class="record" id="flash-short" data-status="local" data-mode="" data-search="Qwen3.8-Flash-Next 125B GGUF → native · IQ3_S Короткие запросы flash-short  "><th scope="row" class="col-model name" data-value="Qwen3.8-Flash-Next 125B" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-flash-short"><span><strong>Qwen3.8-Flash-Next 125B</strong><small>Короткие запросы</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="61.35" data-label="Ток/с">61,35</td><td class="col-ttft num" data-value="0.68" data-label="TTFT, с">0,68</td><td class="col-prompt num" data-value="38" data-label="Токенов на входе">38–58</td><td class="col-engine word" data-value="Strata 0.1.74.4" data-label="Движок">Strata 0.1.74.4</td><td class="col-format word" data-value="GGUF → native · IQ3_S" data-label="Формат и квант">GGUF → native · IQ3_S</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>59,38 · снимок</small></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>Свободно 234 МиБ</small></td><td class="col-weights num" data-value="77.87501686811447" data-label="Веса, ГиБ">77,88</td><td class="col-total num" data-value="" data-label="Комплект, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-12-05" data-label="Источник"><span class="chip chip-local">На диске</span><small>05.12.2026</small></td></tr><tr class="detail" id="detail-flash-short" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>05.12.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>Strata 0.1.74.4</dd></div><div><dt>Запросов</dt><dd>4</dd></div><div><dt>RAM · вся система · максимум 4 снимков после ответов</dt><dd>59,38 ГиБ</dd></div><div><dt>Свободная VRAM после загрузки</dt><dd>234 МиБ по журналу Strata</dd></div></dl><p>Медианы по четырём запросам. Вес — оба исходных IQ3_S-шарда. Отдельный замер загрузки и полный размер рабочего пакета вместе со вспомогательными файлами не подтверждены.</p><ul class="source-list"><li><a href="https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF" target="_blank" rel="noopener">Strata · локальный Flash-Next IQ3_S ↗</a><code>Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/flash-results.json</code><p>Те же четыре коротких запроса, что у Qwen4. RAM снята для всей системы после каждого ответа. Журнал дополнительно показывает остаток VRAM после загрузки.</p></li></ul></div></td></tr><tr class="record" id="inkling-short" data-status="archive" data-mode="" data-search="Inkling 2 Mini Strata · SQ-10 Короткий запрос · FP8 KV inkling-short  "><th scope="row" class="col-model name" data-value="Inkling 2 Mini" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-inkling-short"><span><strong>Inkling 2 Mini</strong><small>Короткий запрос · FP8 KV</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="112.49" data-label="Ток/с">112,49</td><td class="col-ttft num" data-value="" data-label="TTFT, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-prompt num" data-value="45" data-label="Токенов на входе">45</td><td class="col-engine word" data-value="Strata Inkling · DSpark" data-label="Движок">Strata Inkling · DSpark</td><td class="col-format word" data-value="Strata · SQ-10" data-label="Формат и квант">Strata · SQ-10</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="1.865" data-label="Пик RAM, ГиБ">1,86<small>процесс · peak working set</small></td><td class="col-vram num" data-value="12.092" data-label="Пик VRAM, ГиБ">12,09<small>сверх фона карты</small></td><td class="col-weights num" data-value="9.75094735622406" data-label="Веса, ГиБ">≈9,75</td><td class="col-total num" data-value="9.75094735622406" data-label="Комплект, ГиБ">≈9,75</td><td class="col-source word" data-value="2026-11-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.11.2026</small></td></tr><tr class="detail" id="detail-inkling-short" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>Strata Inkling · DSpark</dd></div><div><dt>Запросов</dt><dd>1</dd></div><div><dt>RAM · процесс · после загрузки</dt><dd>1,75 ГиБ</dd></div><div><dt>VRAM · сверх фона · после загрузки</dt><dd>12,03 ГиБ</dd></div></dl><p>384 токена за 3,4135 с декода. Проба использовала исходный SQ-10. Позднее в тот день его сменили на сборку SC117.</p><ul class="source-list"><li><a href="https://huggingface.co/nokkela-ai/Inkling-2-Mini-Strata" target="_blank" rel="noopener">Inkling SQ-10 · телеметрия ↗</a><code>comfy/.tmp/inkling-sq10/memory-results.json</code><p>Пик RAM = peak working set процесса. Пик VRAM = максимум общего занятого объёма по nvidia-smi минус фон перед стартом. Размер взят из опубликованной карточки.</p></li></ul></div></td></tr><tr class="record" id="inkling-long" data-status="archive" data-mode="" data-search="Inkling 2 Mini Strata · SQ-10 Длинный запрос · FP8 KV inkling-long  "><th scope="row" class="col-model name" data-value="Inkling 2 Mini" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-inkling-long"><span><strong>Inkling 2 Mini</strong><small>Длинный запрос · FP8 KV</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="52.8" data-label="Ток/с">52,8</td><td class="col-ttft num" data-value="" data-label="TTFT, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-prompt num" data-value="60046" data-label="Токенов на входе">60 046</td><td class="col-engine word" data-value="Strata Inkling · DSpark" data-label="Движок">Strata Inkling · DSpark</td><td class="col-format word" data-value="Strata · SQ-10" data-label="Формат и квант">Strata · SQ-10</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="1.941" data-label="Пик RAM, ГиБ">1,94<small>процесс · peak working set</small></td><td class="col-vram num" data-value="13.321" data-label="Пик VRAM, ГиБ">13,32<small>сверх фона карты</small></td><td class="col-weights num" data-value="9.75094735622406" data-label="Веса, ГиБ">≈9,75</td><td class="col-total num" data-value="9.75094735622406" data-label="Комплект, ГиБ">≈9,75</td><td class="col-source word" data-value="2026-11-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.11.2026</small></td></tr><tr class="detail" id="detail-inkling-long" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>23.11.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Среда</dt><dd>Strata Inkling · DSpark</dd></div><div><dt>Запросов</dt><dd>1</dd></div><div><dt>RAM · процесс · после загрузки</dt><dd>1,75 ГиБ</dd></div><div><dt>VRAM · сверх фона · после загрузки</dt><dd>12,15 ГиБ</dd></div></dl><p>384 токена за 7,2724 с декода. Префилл занял 28,97 с. Число из лога префилла не подставлено в TTFT.</p><ul class="source-list"><li><a href="https://huggingface.co/nokkela-ai/Inkling-2-Mini-Strata" target="_blank" rel="noopener">Inkling SQ-10 · телеметрия ↗</a><code>comfy/.tmp/inkling-sq10/memory-results.json</code><p>Пик RAM = peak working set процесса. Пик VRAM = максимум общего занятого объёма по nvidia-smi минус фон перед стартом. Размер взят из опубликованной карточки.</p></li></ul></div></td></tr><tr class="record" id="q36-20" data-status="archive" data-mode="" data-search="Qwen3.6-35B-A3B GGUF · Q4_K_M HauhauCS Aggressive · GPU 0,20 q36-20  "><th scope="row" class="col-model name" data-value="Qwen3.6-35B-A3B" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q36-20"><span><strong>Qwen3.6-35B-A3B</strong><small>HauhauCS Aggressive · GPU 0,20</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="26" data-label="Ток/с">≈26</td><td class="col-ttft num" data-value="0.45" data-label="TTFT, с">0,4–0,5</td><td class="col-prompt num" data-value="1005" data-label="Токенов на входе">1 005</td><td class="col-engine word" data-value="LM Studio · llama.cpp" data-label="Движок">LM Studio · llama.cpp</td><td class="col-format word" data-value="GGUF · Q4_K_M" data-label="Формат и квант">GGUF · Q4_K_M</td><td class="col-loading num" data-value="10" data-label="Загрузка, с">≈10</td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>≈6 ГБ · отчёт</small></td><td class="col-weights num" data-value="19.55777406692505" data-label="Веса, ГиБ">≈19,56</td><td class="col-total num" data-value="19.55777406692505" data-label="Комплект, ГиБ">≈19,56</td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-q36-20" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>10.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>LM Studio · llama.cpp</dd></div></dl><p>Холодная загрузка через LM Studio ≈10 с, первый API-запрос с JIT-загрузкой ≈30 с. В заметке для GPU 0,20 указано около 6,0 ГБ VRAM без методики пика. Текстовый комплект учитывает один GGUF.</p><ul class="source-list"><li><a href="https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive" target="_blank" rel="noopener">LM Studio · загрузка и офлоад ↗</a><code>comfy/handle/claude-memory/global/lmstudio-uncensored-llm.md</code><p>Замер 10 сентября, в заметке указаны загрузка модели, диапазон тёплого TTFT и расход VRAM по режимам офлоада. Qwen3.6 удалена 19 октября.</p></li></ul></div></td></tr><tr class="record" id="q36-compare" data-status="archive" data-mode="" data-search="Qwen3.6-35B-A3B GGUF · Q4_K_M HauhauCS Aggressive · частичный офлоад q36-compare  "><th scope="row" class="col-model name" data-value="Qwen3.6-35B-A3B" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q36-compare"><span><strong>Qwen3.6-35B-A3B</strong><small>HauhauCS Aggressive · частичный офлоад</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="39.1" data-label="Ток/с">39,1</td><td class="col-ttft num" data-value="0.388" data-label="TTFT, с">0,388</td><td class="col-prompt num" data-value="1035" data-label="Токенов на входе">1 035–1 077</td><td class="col-engine word" data-value="LM Studio · llama.cpp" data-label="Движок">LM Studio · llama.cpp</td><td class="col-format word" data-value="GGUF · Q4_K_M" data-label="Формат и квант">GGUF · Q4_K_M</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>13,4 ГБ · отчёт</small></td><td class="col-weights num" data-value="19.55777406692505" data-label="Веса, ГиБ">≈19,56</td><td class="col-total num" data-value="19.55777406692505" data-label="Комплект, ГиБ">≈19,56</td><td class="col-source word" data-value="2026-09-16" data-label="Источник"><span class="chip chip-archive">Архив</span><small>16.09.2026</small></td></tr><tr class="detail" id="detail-q36-compare" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>16.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>LM Studio · llama.cpp</dd></div><div><dt>Запросов</dt><dd>3</dd></div></dl><p>В отчёте записано 13,4 ГБ VRAM при частичном офлоаде. Методика пика и точное число входных токенов для каждой из двух моделей не записаны.</p><ul class="source-list"><li><strong>LM Studio · Qwen 27B и 35B</strong><code>comfy/handle/claude-memory/global/qwen38-27b-verdict.md</code><p>Замер 16 сентября, один промпт, JSON Schema. Из записи о VRAM метод и точные единицы не восстановлены, поэтому цифры из неё приведены в деталях.</p></li></ul></div></td></tr><tr class="record" id="q38-27b" data-status="archive" data-mode="" data-search="Qwen3.8-27B GGUF · IQ3_M RVN IQ3_M · полный офлоад на GPU q38-27b  "><th scope="row" class="col-model name" data-value="Qwen3.8-27B" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q38-27b"><span><strong>Qwen3.8-27B</strong><small>RVN IQ3_M · полный офлоад на GPU</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-tps num" data-value="12.3" data-label="Ток/с">12,3</td><td class="col-ttft num" data-value="1.262" data-label="TTFT, с">1,262</td><td class="col-prompt num" data-value="1035" data-label="Токенов на входе">1 035–1 077</td><td class="col-engine word" data-value="LM Studio · llama.cpp 2.13.0" data-label="Движок">LM Studio · llama.cpp 2.13.0</td><td class="col-format word" data-value="GGUF · IQ3_M" data-label="Формат и квант">GGUF · IQ3_M</td><td class="col-loading num" data-value="" data-label="Загрузка, с"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-ram num" data-value="" data-label="Пик RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-vram num" data-value="" data-label="Пик VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span><small>12,7 ГБ · отчёт</small></td><td class="col-weights num" data-value="11.71603798866272" data-label="Веса, ГиБ">≈11,72</td><td class="col-total num" data-value="11.71603798866272" data-label="Комплект, ГиБ">≈11,72</td><td class="col-source word" data-value="2026-09-16" data-label="Источник"><span class="chip chip-archive">Архив</span><small>16.09.2026</small></td></tr><tr class="detail" id="detail-q38-27b" hidden><td colspan="12"><div class="detail-content"><dl class="details-facts"><div><dt>Дата замера</dt><dd>16.09.2026</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Среда</dt><dd>LM Studio · llama.cpp 2.13.0</dd></div><div><dt>Запросов</dt><dd>3</dd></div></dl><p>В отчёте записано 12,7 ГБ VRAM при полном офлоаде. Измерялся текстовый запрос. Опциональный mmproj не включён.</p><ul class="source-list"><li><strong>LM Studio · Qwen 27B и 35B</strong><code>comfy/handle/claude-memory/global/qwen38-27b-verdict.md</code><p>Замер 16 сентября, один промпт, JSON Schema. Из записи о VRAM метод и точные единицы не восстановлены, поэтому цифры из неё приведены в деталях.</p></li></ul></div></td></tr></tbody></table></div></section><section class="table-panel" id="turbo" aria-label="Turbo LoRA A/B"><div class="table-scroll" role="region" aria-label="Turbo LoRA A/B" tabindex="0"><table><caption class="sr-only">Turbo LoRA A/B</caption><thead><tr><th scope="col" class="col-model name" data-kind="name"><button type="button" class="sort-button" data-column="model">Модель</button></th><th scope="col" class="col-ratio num" data-kind="num"><button type="button" class="sort-button" data-column="ratio">Ускорение</button></th><th scope="col" class="col-base num" data-kind="num"><button type="button" class="sort-button" data-column="base">Без LoRA, с</button></th><th scope="col" class="col-turbo num" data-kind="num"><button type="button" class="sort-button" data-column="turbo">С LoRA, с</button></th><th scope="col" class="col-abSteps num" data-kind="num"><button type="button" class="sort-button" data-column="abSteps">Шаги без / с</button></th><th scope="col" class="col-adapter word" data-kind="word"><button type="button" class="sort-button" data-column="adapter">Turbo LoRA</button></th><th scope="col" class="col-deltaRam num" data-kind="num"><button type="button" class="sort-button" data-column="deltaRam">Δ RAM, ГиБ</button></th><th scope="col" class="col-deltaVram num" data-kind="num"><button type="button" class="sort-button" data-column="deltaVram">Δ VRAM, ГиБ</button></th><th scope="col" class="col-source word" data-kind="word"><button type="button" class="sort-button" data-column="source">Источник</button></th></tr></thead><tbody><tr class="record" id="moss-4-ab" data-status="local" data-mode="lora" data-search="MOSS-Image SFT Широкий план · SFT INT8 akhaliq 4-step v2.0"><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-4-ab"><span><strong>MOSS-Image SFT</strong><small>Широкий план · SFT INT8</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-ratio num" data-value="17.733870967741936" data-label="Ускорение"><span class="ratio">17,7×</span></td><td class="col-base num" data-value="21.99" data-label="Без LoRA, с">21,99</td><td class="col-turbo num" data-value="1.24" data-label="С LoRA, с">1,24</td><td class="col-abSteps num" data-value="50" data-label="Шаги без / с">50 / 4</td><td class="col-adapter word" data-value="akhaliq 4-step v2.0" data-label="Turbo LoRA">akhaliq 4-step v2.0<small>сила 1</small></td><td class="col-deltaRam num" data-value="" data-label="Δ RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-deltaVram num" data-value="" data-label="Δ VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-11-30" data-label="Источник"><span class="chip chip-local">На диске</span><small>30.11.2026</small></td></tr><tr class="detail" id="detail-moss-4-ab" hidden><td colspan="9"><div class="detail-content"><dl class="details-facts"><div><dt>Кадр</dt><dd>1024 × 1024</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Покрытие</dt><dd>Два сида · показан второй</dd></div><div><dt>Формула</dt><dd>время без LoRA ÷ время с LoRA</dd></div></dl><p>Один широкий промпт, 1024 × 1024, сид 98211. Базовый пресет использует CFG 3 и SLG, четырёхшаговый — CFG 1. Измерена разница настроек целиком.</p><ul class="source-list"><li><strong>MOSS · широкий план</strong><code>comfy/.tmp/moss-turbo-trial/wide.log</code><p>Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу.</p></li><li><a href="https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/blob/main/moss_image_sft_4step_v2.0.safetensors" target="_blank" rel="noopener">akhaliq · MOSS 4-step v2.0 ↗</a><p>Размер установленного адаптера 1 189 176 752 Б.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="moss-8-ab" data-status="local" data-mode="lora" data-search="MOSS-Image SFT Широкий план · SFT INT8 lodestones 8-step"><th scope="row" class="col-model name" data-value="MOSS-Image SFT" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-moss-8-ab"><span><strong>MOSS-Image SFT</strong><small>Широкий план · SFT INT8</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-ratio num" data-value="10.275700934579438" data-label="Ускорение"><span class="ratio">10,3×</span></td><td class="col-base num" data-value="21.99" data-label="Без LoRA, с">21,99</td><td class="col-turbo num" data-value="2.14" data-label="С LoRA, с">2,14</td><td class="col-abSteps num" data-value="50" data-label="Шаги без / с">50 / 8</td><td class="col-adapter word" data-value="lodestones 8-step" data-label="Turbo LoRA">lodestones 8-step<small>сила 1</small></td><td class="col-deltaRam num" data-value="" data-label="Δ RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-deltaVram num" data-value="" data-label="Δ VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-11-30" data-label="Источник"><span class="chip chip-local">На диске</span><small>30.11.2026</small></td></tr><tr class="detail" id="detail-moss-8-ab" hidden><td colspan="9"><div class="detail-content"><dl class="details-facts"><div><dt>Кадр</dt><dd>1024 × 1024</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 64 ГБ RAM</dd></div><div><dt>Покрытие</dt><dd>Два сида · показан второй</dd></div><div><dt>Формула</dt><dd>время без LoRA ÷ время с LoRA</dd></div></dl><p>Один широкий промпт, 1024 × 1024, сид 98211. Базовый режим CFG 3 и SLG, DMD CFG 1. Вычисление использует прогретые проходы.</p><ul class="source-list"><li><strong>MOSS · широкий план</strong><code>comfy/.tmp/moss-turbo-trial/wide.log</code><p>Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу.</p></li><li><a href="https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd" target="_blank" rel="noopener">lodestones · MOSS 8-step DMD ↗</a><p>В прогоне использован локальный адаптер moss_image_sft_8step_dmd_lodestones.safetensors, 1 189 176 800 Б.</p></li><li><a href="https://huggingface.co/Comfy-Org/MOSS-Image" target="_blank" rel="noopener">MOSS · состав пакета ↗</a><code>comfy/ComfyUI/models</code><p>Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации.</p></li></ul></div></td></tr><tr class="record" id="q21-gen-ab" data-status="archive" data-mode="lora" data-search="Qwen-Image 2.1 Генерация · Q21 T2I Viggle v0.1 · r64"><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-gen-ab"><span><strong>Qwen-Image 2.1</strong><small>Генерация · Q21 T2I</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-ratio num" data-value="3.230769230769231" data-label="Ускорение"><span class="ratio">3,2×</span></td><td class="col-base num" data-value="8.4" data-label="Без LoRA, с">8,4</td><td class="col-turbo num" data-value="2.6" data-label="С LoRA, с">2,6</td><td class="col-abSteps num" data-value="25" data-label="Шаги без / с">25 / 4</td><td class="col-adapter word" data-value="Viggle v0.1 · r64" data-label="Turbo LoRA">Viggle v0.1 · r64<small>сила 1</small></td><td class="col-deltaRam num" data-value="" data-label="Δ RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-deltaVram num" data-value="" data-label="Δ VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-gen-ab" hidden><td colspan="9"><div class="detail-content"><dl class="details-facts"><div><dt>Кадр</dt><dd>≈ 1 Мп</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Покрытие</dt><dd>Средние из отчёта</dd></div><div><dt>Формула</dt><dd>время без LoRA ÷ время с LoRA</dd></div></dl><p>На обоих режимах CFG 1. В архивном отчёте на турбо хуже выглядели прыжок и лица в толпе.</p><ul class="source-list"><li><strong>Qwen 2.1 · журнал Comfy Bench</strong><code>comfy/bench/run1.log</code><p>Средние по восьми заданиям генерации. Времена сняты между execution_start и execution_success после отдельного прогрева.</p></li><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/blob/main/Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors" target="_blank" rel="noopener">Viggle · 4-step r64 ↗</a><p>Файл по нынешнему указателю издателя весит 339 832 808 Б. Хеш сентябрьской копии не сохранился, поэтому итоговый размер комплекта указан приблизительно.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="q21-edit-ab" data-status="archive" data-mode="lora" data-search="Qwen-Image 2.1 Правки · Q21 Edit Viggle v0.1 · r64"><th scope="row" class="col-model name" data-value="Qwen-Image 2.1" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-q21-edit-ab"><span><strong>Qwen-Image 2.1</strong><small>Правки · Q21 Edit</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-ratio num" data-value="2.265625" data-label="Ускорение"><span class="ratio">2,3×</span></td><td class="col-base num" data-value="14.5" data-label="Без LoRA, с">14,5</td><td class="col-turbo num" data-value="6.4" data-label="С LoRA, с">6,4</td><td class="col-abSteps num" data-value="25" data-label="Шаги без / с">25 / 4</td><td class="col-adapter word" data-value="Viggle v0.1 · r64" data-label="Turbo LoRA">Viggle v0.1 · r64<small>сила 1</small></td><td class="col-deltaRam num" data-value="" data-label="Δ RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-deltaVram num" data-value="" data-label="Δ VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-23" data-label="Источник"><span class="chip chip-archive">Архив</span><small>23.09.2026</small></td></tr><tr class="detail" id="detail-q21-edit-ab" hidden><td colspan="9"><div class="detail-content"><dl class="details-facts"><div><dt>Кадр</dt><dd>≈ 1 Мп</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Покрытие</dt><dd>Средние из отчёта</dd></div><div><dt>Формула</dt><dd>время без LoRA ÷ время с LoRA</dd></div></dl><p>На обоих режимах CFG 1 и по одному референсу. По архивному отчёту около 2,3× на простых правках. Сложный ракурс не получился на обоих режимах.</p><ul class="source-list"><li><strong>Qwen 2.1 · турбо и правки</strong><code>comfy/handle/claude-memory/global/model-bench-results.md</code><p>В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG.</p></li><li><a href="https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/blob/main/Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors" target="_blank" rel="noopener">Viggle · 4-step r64 ↗</a><p>Файл по нынешнему указателю издателя весит 339 832 808 Б. Хеш сентябрьской копии не сохранился, поэтому итоговый размер комплекта указан приблизительно.</p></li><li><a href="https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors" target="_blank" rel="noopener">Comfy-Org · Qwen-Image 2.1 INT8 ↗</a><code>comfy/handle/claude-memory/global/qwen21-noct-base.md</code><p>Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам.</p></li></ul></div></td></tr><tr class="record" id="anima-ab" data-status="archive" data-mode="lora" data-search="Hassaku Anima v1.3 Портрет · Hassaku v1.3 TURBO for ANIMA v2.9"><th scope="row" class="col-model name" data-value="Hassaku Anima v1.3" data-label="Модель"><button class="model-toggle" type="button" aria-expanded="false" aria-controls="detail-anima-ab"><span><strong>Hassaku Anima v1.3</strong><small>Портрет · Hassaku v1.3</small></span><span class="chevron" aria-hidden="true"></span></button></th><td class="col-ratio num" data-value="5.130434782608695" data-label="Ускорение"><span class="ratio">5,1×</span></td><td class="col-base num" data-value="10.62" data-label="Без LoRA, с">10,62</td><td class="col-turbo num" data-value="2.07" data-label="С LoRA, с">2,07</td><td class="col-abSteps num" data-value="25" data-label="Шаги без / с">25 / 8</td><td class="col-adapter word" data-value="TURBO for ANIMA v2.9" data-label="Turbo LoRA">TURBO for ANIMA v2.9</td><td class="col-deltaRam num" data-value="" data-label="Δ RAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-deltaVram num" data-value="" data-label="Δ VRAM, ГиБ"><span class="dash" aria-label="Нет замера">—</span></td><td class="col-source word" data-value="2026-09-10" data-label="Источник"><span class="chip chip-archive">Архив</span><small>10.09.2026</small></td></tr><tr class="detail" id="detail-anima-ab" hidden><td colspan="9"><div class="detail-content"><dl class="details-facts"><div><dt>Кадр</dt><dd>832 × 1216</dd></div><div><dt>Железо</dt><dd>RTX 5070 Ti · i7-14700KF · 32 ГБ RAM</dd></div><div><dt>Покрытие</dt><dd>Замер из отчёта</dd></div><div><dt>Формула</dt><dd>время без LoRA ÷ время с LoRA</dd></div></dl><p>Одинаковый набор сюжетов и 832 × 1216. С Turbo одновременно изменились шаги, CFG и сэмплер.</p><ul class="source-list"><li><strong>Стенд быстрых моделей · 10 сентября</strong><code>comfy/handle/claude-memory/global/fast-image-models-benchmark.md</code><p>Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены.</p></li><li><a href="https://civitai.com/models/2619830" target="_blank" rel="noopener">TURBO for ANIMA · v2.9 ↗</a><p>Версия адаптера указана в отчёте сентября. Точный вес LoRA и её сила для этого прогона не записаны.</p></li></ul></div></td></tr></tbody></table></div></section>
+      <div class="empty" id="no-results" hidden>
+        <strong>Строк с такими фильтрами нет</strong>
+        <button type="button" id="reset-empty">Сбросить фильтры</button>
+      </div>
+      <p class="table-note"><span aria-hidden="true">—</span> Нет сопоставимого замера. Нажмите на название модели, чтобы открыть настройки и источники.</p>
+    </section>
+
+    <section class="method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Как читать замеры</h2>
+      <div class="method-grid">
+        <div>
+          <h3>Холодная загрузка</h3>
+          <p>От старта загрузки выгруженной модели до готовности. Время первого кадра включает рендер и отмечено отдельно. Состояние файлового кэша Windows в старых замерах могло различаться.</p>
+        </div>
+        <div>
+          <h3>Кадры и токены</h3>
+          <p>Для изображений показано время всего графа после прогрева либо помеченного одиночного прогона. TTFT измеряет время до первого фрагмента ответа, ток/с — скорость декода. Длина входа указана для каждого текстового замера.</p>
+        </div>
+        <div>
+          <h3>RAM и VRAM</h3>
+          <p>RAM процесса, занятость всей системы, VRAM всей карты и прирост над фоном подписаны отдельно. Разовые снимки видны под основным значением или в деталях. Сопоставимые пики дают разницу в A/B.</p>
+        </div>
+        <div>
+          <h3>Вес на диске</h3>
+          <p>ГиБ = 1 073 741 824 байта. Веса — основной файл или шарды. Комплект включает необходимые энкодеры, VAE и адаптеры, если их объём известен. Знак ≈ указывает на округление источника.</p>
+        </div>
+        <div>
+          <h3>Turbo LoRA A/B</h3>
+          <p>Ускорение считается делением времени без адаптера на время с ним. Пары используют один чекпоинт, задачу и размер кадра. Изменения CFG и сэмплера указаны в деталях пары.</p>
+        </div>
+        <div>
+          <h3>Архив</h3>
+          <p>Сюда попали замеры конфигураций с удалёнными или отсутствующими в локальном наборе весами. Дата, среда, сохранённый журнал и ссылка на файл издателя, где он доступен, находятся в строке замера.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer wrap">
+    <span>Срез на <time datetime="2026-12-05">05.12.2026</time></span>
+    <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+  </footer>
+  <script>(() => {
+  const panels = new Map(Array.from(document.querySelectorAll(".table-panel"), (panel) => [
+    panel.id,
+    {
+      panel,
+      rows: Array.from(panel.querySelectorAll(".record")),
+      sort: null,
+    },
+  ]));
+  const tabs = Array.from(document.querySelectorAll("[data-tab]"));
+  const toolbar = document.querySelector("#toolbar");
+  const search = document.querySelector("#model-search");
+  const status = document.querySelector("#status-filter");
+  const mode = document.querySelector("#mode-filter");
+  const modeLabel = document.querySelector("#mode-label");
+  const mobileSort = document.querySelector("#sort-mobile");
+  const clear = document.querySelector("#reset-filters");
+  const count = document.querySelector("#row-count");
+  const empty = document.querySelector("#no-results");
+  const collator = new Intl.Collator("ru", { numeric: true });
+  const normalize = (value) => value.normalize("NFKC").toLocaleLowerCase("ru").trim();
+  let active = "generation";
+
+  function applyFilters() {
+    const tokens = normalize(search.value).split(/\s+/).filter(Boolean);
+    const statusValue = status.value;
+    const modeValue = modeLabel.hidden ? "" : mode.value;
+    const view = panels.get(active);
+    let visible = 0;
+
+    for (const row of view.rows) {
+      const rowText = normalize(row.dataset.search);
+      const show = (!statusValue || row.dataset.status === statusValue)
+        && (!modeValue || row.dataset.mode === modeValue)
+        && tokens.every((token) => rowText.includes(token));
+      const details = row.nextElementSibling;
+      const button = row.querySelector(".model-toggle");
+      row.hidden = !show;
+      details.hidden = !show || button.getAttribute("aria-expanded") !== "true";
+      visible += Number(show);
+    }
+
+    clear.hidden = tokens.length === 0 && !statusValue && !modeValue;
+    empty.hidden = visible > 0;
+    count.textContent = `${visible} из ${view.rows.length}`;
+  }
+
+  function setMobileOptions(view) {
+    const options = [new Option("Порядок в отчёте", "")];
+    for (const button of view.panel.querySelectorAll(".sort-button")) {
+      const column = button.dataset.column;
+      if (!["model", "warm", "tps", "ttft", "ratio", "loading", "ram", "vram", "weights", "total"].includes(column)) {
+        continue;
+      }
+      const label = button.textContent;
+      options.push(new Option(label + " ↑", column + ":ascending"));
+      options.push(new Option(label + " ↓", column + ":descending"));
+    }
+    mobileSort.replaceChildren(...options);
+    mobileSort.value = view.sort ? view.sort.column + ":" + view.sort.direction : "";
+  }
+
+  function activate(id) {
+    if (!panels.has(id)) return;
+    active = id;
+    for (const [key, view] of panels) view.panel.hidden = key !== id;
+    for (const tab of tabs) {
+      if (tab.dataset.tab === id) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    }
+    modeLabel.hidden = id !== "generation" && id !== "editing";
+    setMobileOptions(panels.get(active));
+    applyFilters();
+  }
+
+  function sortRows(column, direction) {
+    const view = panels.get(active);
+    const table = view.panel.querySelector("table");
+    const header = column && table.querySelector(".col-" + column);
+    const ordered = view.rows.slice();
+
+    for (const cell of table.querySelectorAll("th[aria-sort]")) cell.removeAttribute("aria-sort");
+
+    if (header) {
+      header.setAttribute("aria-sort", direction);
+      const factor = direction === "ascending" ? 1 : -1;
+      const numeric = header.dataset.kind === "num";
+      ordered.sort((left, right) => {
+        const a = left.querySelector(".col-" + column).dataset.value;
+        const b = right.querySelector(".col-" + column).dataset.value;
+        if (a === "" || b === "") return Number(a === "") - Number(b === "");
+        return factor * (numeric ? Number(a) - Number(b) : collator.compare(a, b));
+      });
+    }
+
+    const fragment = document.createDocumentFragment();
+    const focused = document.activeElement;
+    const restoreFocus = focused instanceof HTMLElement && focused.closest("tbody") === table.tBodies[0];
+    for (const row of ordered) {
+      const details = document.getElementById("detail-" + row.id);
+      fragment.append(row, details);
+    }
+    table.tBodies[0].append(fragment);
+    if (restoreFocus) focused.focus({ preventScroll: true });
+    view.sort = header ? { column, direction } : null;
+    setMobileOptions(view);
+  }
+
+  function resetFilters() {
+    search.value = "";
+    status.value = "";
+    mode.value = "";
+    applyFilters();
+    search.focus();
+  }
+
+  document.addEventListener("click", (event) => {
+    const navLink = event.target.closest("[data-tab], [data-jump]");
+    if (navLink && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      const section = navLink.dataset.tab || navLink.dataset.jump;
+      activate(section);
+      if (location.hash !== "#" + section) history.pushState(null, "", "#" + section);
+      if (navLink.dataset.jump) document.querySelector("#tables").scrollIntoView();
+      return;
+    }
+
+    const modelButton = event.target.closest(".model-toggle");
+    if (modelButton) {
+      const details = document.getElementById(modelButton.getAttribute("aria-controls"));
+      const opening = modelButton.getAttribute("aria-expanded") !== "true";
+      modelButton.setAttribute("aria-expanded", String(opening));
+      details.hidden = !opening;
+      return;
+    }
+
+    const sortButton = event.target.closest(".sort-button");
+    if (sortButton) {
+      const column = sortButton.dataset.column;
+      const header = sortButton.parentElement;
+      const current = header.getAttribute("aria-sort");
+      const descendingFirst = ["tps", "ratio"].includes(column);
+      const direction = current
+        ? (current === "ascending" ? "descending" : "ascending")
+        : (descendingFirst ? "descending" : "ascending");
+      sortRows(column, direction);
+    }
+  });
+
+  mobileSort.addEventListener("change", () => {
+    const [column, direction] = mobileSort.value.split(":");
+    sortRows(column, direction);
+  });
+  search.addEventListener("input", applyFilters);
+  status.addEventListener("change", applyFilters);
+  mode.addEventListener("change", applyFilters);
+  clear.addEventListener("click", resetFilters);
+  document.querySelector("#reset-empty").addEventListener("click", resetFilters);
+
+  function syncHash() {
+    const id = location.hash.slice(1);
+    if (!id || panels.has(id)) activate(id || "generation");
+  }
+
+  window.addEventListener("popstate", syncHash);
+  window.addEventListener("hashchange", syncHash);
+  document.documentElement.classList.add("has-js");
+  toolbar.hidden = false;
+  activate("generation");
+  syncHash();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+{
+  "asOf": "2026-12-05",
+  "sources": {
+    "moss-wide": {
+      "title": "MOSS · широкий план",
+      "file": "comfy/.tmp/moss-turbo-trial/wide.log",
+      "note": "Лог ComfyUI с шестью завершёнными кадрами. Сиды и графы проверены по render_moss_turbo_trial.py и сохранённым воркфлоу."
+    },
+    "moss-manual": {
+      "title": "MOSS · проверка памяти",
+      "file": "comfy/model-migrations/moss-image-20261106/t2i-manual-verification.json",
+      "note": "12,204 с и peak_device_used_bytes = 15 606 354 352. Это максимум по записанным снимкам всего CUDA-устройства."
+    },
+    "moss-weights": {
+      "title": "MOSS · состав пакета",
+      "file": "comfy/ComfyUI/models",
+      "url": "https://huggingface.co/Comfy-Org/MOSS-Image",
+      "note": "Файлы взвешены на диске. Размер энкодера и VAE включён в комплект каждой конфигурации."
+    },
+    "moss-4": {
+      "title": "akhaliq · MOSS 4-step v2.0",
+      "url": "https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/blob/main/moss_image_sft_4step_v2.0.safetensors",
+      "note": "Размер установленного адаптера 1 189 176 752 Б."
+    },
+    "moss-8": {
+      "title": "lodestones · MOSS 8-step DMD",
+      "url": "https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd",
+      "note": "В прогоне использован локальный адаптер moss_image_sft_8step_dmd_lodestones.safetensors, 1 189 176 800 Б."
+    },
+    "fast": {
+      "title": "Стенд быстрых моделей · 10 сентября",
+      "file": "comfy/handle/claude-memory/global/fast-image-models-benchmark.md",
+      "note": "Архивный отчёт ComfyUI с первым и прогретым кадром. Размеры Anima и Nova в исходной заметке округлены."
+    },
+    "krea": {
+      "title": "Comfy-Org · Krea 2 Turbo FP8",
+      "url": "https://github.com/Comfy-Org/workflow_templates/blob/main/templates/image_krea2_turbo_t2i.json",
+      "note": "Размеры DiT, энкодера и VAE сверены по локальным файлам этой сборки."
+    },
+    "anima-gguf": {
+      "title": "Anima Q4 · изолированный запуск",
+      "file": "comfy/.tmp/anima-gpu-probe-153041/comfy.log",
+      "note": "В журнале 21,81 с за первый кадр. prompt.json подтверждает 512 × 512, 8 шагов, CFG 1 и три файла весов."
+    },
+    "anima-weights": {
+      "title": "vanes430 · Anima Turbo v1.1 GGUF",
+      "url": "https://huggingface.co/vanes430/Anima-Turbo-V1.1-GGUF",
+      "file": "comfy/.tmp/anima-turbo-download.json",
+      "note": "Размеры DiT и Qwen3 0.6B взяты из проверенного манифеста. VAE измерен на диске."
+    },
+    "anima-adapter": {
+      "title": "TURBO for ANIMA · v2.9",
+      "url": "https://civitai.com/models/2619830",
+      "note": "Версия адаптера указана в отчёте сентября. Точный вес LoRA и её сила для этого прогона не записаны."
+    },
+    "q21-sep21": {
+      "title": "Qwen 2.1 · журнал Comfy Bench",
+      "file": "comfy/bench/run1.log",
+      "note": "Средние по восьми заданиям генерации. Времена сняты между execution_start и execution_success после отдельного прогрева."
+    },
+    "q21-sep23": {
+      "title": "Qwen 2.1 · турбо и правки",
+      "file": "comfy/handle/claude-memory/global/model-bench-results.md",
+      "note": "В отчёте от 23 сентября записаны средние по наборам T2I и Edit с Viggle v0.1, а также контрольные прогоны по CFG."
+    },
+    "q21-weights": {
+      "title": "Comfy-Org · Qwen-Image 2.1 INT8",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/blob/1674986214eef30d5dbdedd241bce5bb88a9f8a2/diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "file": "comfy/handle/claude-memory/global/qwen21-noct-base.md",
+      "note": "Основной INT8-чекпоинт удалён 8 октября. Размер 7,26 ГБ взят из карточки файла, энкодер и VAE сверены по старому графу и текущим файлам."
+    },
+    "viggle-r64": {
+      "title": "Viggle · 4-step r64",
+      "url": "https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/blob/main/Qwen-Image-2.1-viggle-turbo-4step-lora-r64.safetensors",
+      "note": "Файл по нынешнему указателю издателя весит 339 832 808 Б. Хеш сентябрьской копии не сохранился, поэтому итоговый размер комплекта указан приблизительно."
+    },
+    "krea-edit": {
+      "title": "Krea 2 Identity Edit · семь заданий",
+      "file": "comfy/bench/run2.log",
+      "note": "Среднее по семи правкам с одной фотографией. Архивный workflow из removed-20260922 указывает Identity Edit v1.2 r128 и CFG 1."
+    },
+    "fibo": {
+      "title": "FIBO 2 · тесты правок",
+      "file": "comfy/handle/claude-memory/global/fibo-nsfw-edit-bench.md",
+      "url": "https://huggingface.co/theunlikely/Fibo-2.0-edit-turbo-ComfyUI",
+      "note": "Время из локального отчёта за 26 октября, размеры из файлов трёх компонентов. Четыре шага сверены с графом Fibo Турбо Правка."
+    },
+    "edit-2511": {
+      "title": "Qwen Edit 2511 · архивный стек",
+      "file": "comfy/handle/claude-memory/global/qwen-edit-stack.md",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning",
+      "note": "Исторический отчёт об установке и работе с Lightning BF16. При проверке 21 сентября исходный FP8-чекпоинт и адаптер уже отсутствовали."
+    },
+    "h3-w4": {
+      "title": "H3 Image W4A8 · журнал миграции",
+      "file": "comfy/model-migrations/q21-to-h3-image-20261110/benchmark-summary.json",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/tree/892de7cb61df49753bf15145a711154803a355cb/diffusion_models",
+      "note": "Сырые времена, серии и разрешения сверены с RESULTS.md и исходными API-графами. W4A8 удалён 11 ноября после перехода на INT8."
+    },
+    "h3-int8": {
+      "title": "H3 Image INT8 · проверочный кадр",
+      "file": "comfy/model-migrations/q21-to-h3-image-20261110/int8-smoke-result-20261111.json",
+      "url": "https://huggingface.co/Comfy-Org/MiniMax-H3-Image/blob/main/diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+      "note": "Граф int8-smoke-request подтверждает шесть шагов, CFG 1, ноль референсов и 2048 × 2048."
+    },
+    "qwen4": {
+      "title": "Strata · локальный Qwen4 Q5",
+      "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/qwen4-results.json",
+      "note": "SSE-клиент засёк первый и последний фрагменты. Скорость = (число токенов − 1) / интервал между ними. RAM снята после каждого запроса для всей системы."
+    },
+    "flash": {
+      "title": "Strata · локальный Flash-Next IQ3_S",
+      "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/flash-results.json",
+      "url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
+      "note": "Те же четыре коротких запроса, что у Qwen4. RAM снята для всей системы после каждого ответа. Журнал дополнительно показывает остаток VRAM после загрузки."
+    },
+    "inkling": {
+      "title": "Inkling SQ-10 · телеметрия",
+      "file": "comfy/.tmp/inkling-sq10/memory-results.json",
+      "url": "https://huggingface.co/nokkela-ai/Inkling-2-Mini-Strata",
+      "note": "Пик RAM = peak working set процесса. Пик VRAM = максимум общего занятого объёма по nvidia-smi минус фон перед стартом. Размер взят из опубликованной карточки."
+    },
+    "lm-sep10": {
+      "title": "LM Studio · загрузка и офлоад",
+      "file": "comfy/handle/claude-memory/global/lmstudio-uncensored-llm.md",
+      "url": "https://huggingface.co/HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive",
+      "note": "Замер 10 сентября, в заметке указаны загрузка модели, диапазон тёплого TTFT и расход VRAM по режимам офлоада. Qwen3.6 удалена 19 октября."
+    },
+    "lm-sep16": {
+      "title": "LM Studio · Qwen 27B и 35B",
+      "file": "comfy/handle/claude-memory/global/qwen38-27b-verdict.md",
+      "note": "Замер 16 сентября, один промпт, JSON Schema. Из записи о VRAM метод и точные единицы не восстановлены, поэтому цифры из неё приведены в деталях."
+    }
+  },
+  "models": {
+    "moss": {
+      "name": "MOSS-Image SFT",
+      "format": "Safetensors · INT8 ConvRot",
+      "status": "local",
+      "weights": 5413698958,
+      "parts": [
+        ["Qwen3.5-9B W4A8", 7343591088],
+        ["FLUX.2 VAE", 336211292]
+      ],
+      "sources": ["moss-weights"]
+    },
+    "krea": {
+      "name": "Krea 2 Turbo",
+      "format": "Safetensors · FP8 scaled",
+      "status": "local",
+      "weights": 13141730784,
+      "parts": [
+        ["Qwen3-VL-4B FP8 scaled", 5242467968],
+        ["Qwen Image VAE", 253806246]
+      ],
+      "sources": ["krea"]
+    },
+    "q21": {
+      "name": "Qwen-Image 2.1",
+      "format": "Safetensors · INT8 ConvRot",
+      "status": "archive",
+      "weights": 7260000000,
+      "approxSize": true,
+      "parts": [
+        ["Qwen3-VL-8B INT8 ConvRot", 9350798360],
+        ["Qwen-Image 2.1 VAE BF16", 675509688]
+      ],
+      "sources": ["q21-weights"]
+    },
+    "h3-w4": {
+      "name": "MiniMax H3 Image",
+      "format": "Safetensors · W4A8",
+      "status": "archive",
+      "weights": 12549794530,
+      "parts": [
+        ["Qwen3-VL-32B NVFP4/AWQ", 15687142551],
+        ["MiniMax H3 Image VAE", 1168505312]
+      ]
+    },
+    "h3-int8": {
+      "name": "MiniMax H3 Image",
+      "format": "Safetensors · INT8 ConvRot",
+      "status": "local",
+      "weights": 20979314802,
+      "parts": [
+        ["Qwen3-VL-32B NVFP4/AWQ", 15687142551],
+        ["MiniMax H3 Image VAE", 1168505312]
+      ]
+    },
+    "anima-old": {
+      "name": "Anima Turbo v1.1",
+      "format": "Safetensors · 2B",
+      "status": "archive",
+      "weights": 3900000000,
+      "approxSize": true
+    },
+    "anima-gguf": {
+      "name": "Anima Turbo v1.1",
+      "format": "GGUF · Q4_K_M",
+      "status": "local",
+      "weights": 1384407168,
+      "parts": [
+        ["Qwen3 0.6B Base", 1192135096],
+        ["Qwen Image VAE", 253806246]
+      ],
+      "sources": ["anima-weights"]
+    },
+    "nova": {
+      "name": "Nova Anime XL IL v1.9",
+      "format": "Safetensors · Illustrious / SDXL",
+      "status": "archive",
+      "weights": 6500000000,
+      "approxSize": true,
+      "parts": []
+    },
+    "hassaku": {
+      "name": "Hassaku Anima v1.3",
+      "format": "Safetensors · Anima",
+      "status": "archive"
+    },
+    "hoseki": {
+      "name": "Hōseki LustrousMix v1.0",
+      "format": "Safetensors · Anima",
+      "status": "archive"
+    },
+    "fibo": {
+      "name": "FIBO 2 Edit Turbo",
+      "format": "Safetensors · INT8 ConvRot",
+      "status": "local",
+      "weights": 8408562474,
+      "parts": [
+        ["Qwen3-VL-4B INT8 ConvRot", 4858559240],
+        ["FLUX.2 VAE", 336211292]
+      ]
+    },
+    "qwen-edit-2511": {
+      "name": "Qwen-Image-Edit 2511",
+      "format": "Safetensors · FP8",
+      "status": "archive",
+      "reportedWeight": "19 ГБ по отчёту"
+    },
+    "qwen4": {
+      "name": "Qwen4-35B-A3B",
+      "format": "GGUF → native · UD-Q5_K_M",
+      "status": "local",
+      "weights": 42378167072
+    },
+    "flash": {
+      "name": "Qwen3.8-Flash-Next 125B",
+      "format": "GGUF → native · IQ3_S",
+      "status": "local",
+      "weights": 83617662656
+    },
+    "inkling": {
+      "name": "Inkling 2 Mini",
+      "format": "Strata · SQ-10",
+      "status": "archive",
+      "weights": 10470000000,
+      "approxSize": true,
+      "parts": []
+    },
+    "q36": {
+      "name": "Qwen3.6-35B-A3B",
+      "format": "GGUF · Q4_K_M",
+      "status": "archive",
+      "weights": 21000000000,
+      "approxSize": true,
+      "parts": []
+    },
+    "q38-27b": {
+      "name": "Qwen3.8-27B",
+      "format": "GGUF · IQ3_M",
+      "status": "archive",
+      "weights": 12580000000,
+      "approxSize": true,
+      "parts": []
+    }
+  },
+  "runs": [
+    {
+      "id": "moss-wide-50", "category": "generation", "model": "moss", "variant": "Широкий план",
+      "date": "2026-11-30", "ramInstalled": 64, "mode": "base", "resolution": "1024 × 1024",
+      "steps": 50, "cfg": 3, "warm": 21.99, "samples": [22.19, 21.99], "sources": ["moss-wide"],
+      "note": "Сид 98211, второй кадр режима. Euler/simple, Skip Layer Guidance для слоя 22."
+    },
+    {
+      "id": "moss-wide-4", "category": "generation", "model": "moss", "variant": "Широкий план",
+      "date": "2026-11-30", "ramInstalled": 64, "mode": "lora", "adapter": "akhaliq 4-step v2.0", "strength": 1,
+      "extraParts": [["akhaliq MOSS 4-step v2.0", 1189176752]],
+      "resolution": "1024 × 1024", "steps": 4, "cfg": 1, "warm": 1.24, "first": 5.38, "samples": [5.38, 1.24],
+      "sources": ["moss-wide", "moss-4"],
+      "note": "Сид 98211, второй кадр режима. Первый кадр на сиде 424242 занял 5,38 с. Кэширование графа и повтор общего условия входят в этот сценарий."
+    },
+    {
+      "id": "moss-wide-8", "category": "generation", "model": "moss", "variant": "Широкий план",
+      "date": "2026-11-30", "ramInstalled": 64, "mode": "lora", "adapter": "lodestones 8-step", "strength": 1,
+      "extraParts": [["lodestones DMD 8-step", 1189176800]],
+      "resolution": "1024 × 1024", "steps": 8, "cfg": 1, "warm": 2.14, "samples": [2.62, 2.14],
+      "sources": ["moss-wide", "moss-8"],
+      "note": "Сид 98211, второй кадр режима. В журнале два сида на каждый режим. На общем плане 8 шагов лучше сохранили лица в этом сравнении."
+    },
+    {
+      "id": "moss-vram", "category": "generation", "model": "moss", "variant": "Ручной промпт · кафе",
+      "date": "2026-11-06", "ramInstalled": 64, "mode": "base", "resolution": "1024 × 1024",
+      "steps": 25, "cfg": 3, "single": 12.204, "vramPeak": 14.5345501154661, "vramScope": "вся карта, снимки CUDA",
+      "sources": ["moss-manual"],
+      "note": "Отдельный прогон для наблюдения за памятью. 12,204 с за один полный кадр. Состояние прогрева этого кадра не установлено."
+    },
+    {
+      "id": "krea-8", "category": "generation", "model": "krea", "variant": "FP8, 8 шагов",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "built-in", "resolution": "1024 × 1024",
+      "steps": 8, "warm": 8.8, "first": 29.1, "sources": ["fast"],
+      "note": "Euler/simple, batch 1. На 2 Мп в той же серии — 17,9 с. Холодный кадр 29,1 с включает загрузку и рендер."
+    },
+    {
+      "id": "anima-old-8", "category": "generation", "model": "anima-old", "variant": "Исходный 2B-чекпоинт",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "built-in", "resolution": "1024 × 1024",
+      "steps": 8, "cfg": 1, "warm": 2.0, "first": 7.7, "sources": ["fast"],
+      "note": "Исходная сборка удалена 16 сентября. На 1024 × 1536 было 3,0 с, на 1536² — 4,9 с."
+    },
+    {
+      "id": "anima-q4-8", "category": "generation", "model": "anima-gguf", "variant": "Первый кадр GGUF",
+      "date": "2026-12-03", "ramInstalled": 64, "mode": "built-in", "resolution": "512 × 512",
+      "steps": 8, "cfg": 1, "first": 21.81, "sources": ["anima-gguf"],
+      "note": "Один кадр нового изолированного процесса. Значение включает загрузку и вывод изображения. Отдельный тёплый кадр для Q4 не записан."
+    },
+    {
+      "id": "nova-28", "category": "generation", "model": "nova", "variant": "IL v1.9",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "base", "resolution": "1024 × 1024",
+      "steps": 28, "cfg": 5, "warm": 6.1, "first": 14.2, "sources": ["fast"],
+      "note": "В сентябрьской серии Nova оставалась на диске после чистки. Точного чекпоинта в текущей папке checkpoints нет. Дополнительный замер 1024 × 1536 — 8,9 с."
+    },
+    {
+      "id": "hassaku-base", "category": "generation", "model": "hassaku", "variant": "Портрет в броне",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "base", "resolution": "832 × 1216",
+      "steps": 25, "cfg": 3.5, "warm": 10.62, "sources": ["fast"],
+      "note": "Сэмплер er_sde. Архивный замер с одним и тем же набором сюжетов для Anima-файнтюнов."
+    },
+    {
+      "id": "hassaku-dmd", "category": "generation", "model": "hassaku", "variant": "Портрет в броне",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "lora", "adapter": "TURBO for ANIMA v2.9",
+      "resolution": "832 × 1216", "steps": 8, "cfg": 1, "warm": 2.07, "sources": ["fast", "anima-adapter"],
+      "note": "Euler/simple. В отчёте первый проход после подключения LoRA занял около 10 с, включая патч весов и рендер."
+    },
+    {
+      "id": "hoseki-dmd", "category": "generation", "model": "hoseki", "variant": "Портрет в броне",
+      "date": "2026-09-10", "ramInstalled": 32, "mode": "lora", "adapter": "TURBO for ANIMA v2.9",
+      "resolution": "832 × 1216", "steps": 8, "cfg": 1, "warm": 2.02, "sources": ["fast", "anima-adapter"],
+      "note": "Euler/simple. В сохранённой серии есть результат с Turbo LoRA."
+    },
+    {
+      "id": "q21-gen-25", "category": "generation", "model": "q21", "variant": "T2I · CFG 1",
+      "date": "2026-09-21", "ramInstalled": 32, "mode": "base", "resolution": "≈ 1 Мп",
+      "steps": 25, "cfg": 1, "warm": 8.4, "samples": [7.5, 8.4, 8.4, 8.4, 8.5, 8.5, 8.5, 8.6],
+      "sources": ["q21-sep21", "q21-sep23"],
+      "note": "Среднее из журнала по восьми заданиям с одним сидом. Формат кадра менялся по заданию."
+    },
+    {
+      "id": "q21-gen-4", "category": "generation", "model": "q21", "variant": "T2I · Viggle",
+      "date": "2026-09-23", "ramInstalled": 32, "mode": "lora", "adapter": "Viggle v0.1 · r64", "strength": 1,
+      "extraParts": [["Viggle 4-step r64", 339832808]],
+      "resolution": "≈ 1 Мп", "steps": 4, "cfg": 1, "warm": 2.6, "sources": ["q21-sep23", "viggle-r64"],
+      "note": "Среднее из архивного отчёта стенда T2I. Покадровая выборка этого прогона не сохранилась."
+    },
+    {
+      "id": "q21-gen-40", "category": "generation", "model": "q21", "variant": "T2I · CFG 3",
+      "date": "2026-09-21", "ramInstalled": 32, "mode": "base", "resolution": "≈ 1 Мп",
+      "steps": 40, "cfg": 3, "warm": 23.8, "samples": [23.0, 24.2, 24.1, 23.8, 23.9, 24.1, 23.7, 23.9],
+      "sources": ["q21-sep21"],
+      "note": "Среднее из журнала по восьми заданиям с одним сидом. Формат кадра менялся по заданию."
+    },
+    {
+      "id": "h3-w4-gen", "category": "generation", "model": "h3-w4", "variant": "Текст в кадре",
+      "date": "2026-11-10", "ramInstalled": 64, "mode": "base", "resolution": "2048 × 2048",
+      "steps": 6, "cfg": 1, "single": 9.583, "sources": ["h3-w4"],
+      "note": "Один проход text_ru из расширенной серии. Веса W4A8 и энкодер 32B NVFP4. Автопромптер в размер комплекта не включён."
+    },
+    {
+      "id": "h3-int8-gen", "category": "generation", "model": "h3-int8", "variant": "Проверка после смены веса",
+      "date": "2026-11-11", "ramInstalled": 64, "mode": "base", "resolution": "2048 × 2048",
+      "steps": 6, "cfg": 1, "single": 16.086, "sources": ["h3-int8"],
+      "note": "Одиночная проверка нового INT8-файла. Сценарий отличается от прогона W4A8."
+    },
+    {
+      "id": "q21-edit-25", "category": "editing", "model": "q21", "variant": "Набор правок · CFG 1",
+      "date": "2026-09-23", "ramInstalled": 32, "mode": "base", "resolution": "≈ 1 Мп",
+      "task": "Набор Edit", "references": 1, "steps": 25, "cfg": 1, "warm": 14.5, "sources": ["q21-sep23"],
+      "note": "Среднее в повторе 23 сентября. Задачи включают очки, фон, одежду, ракурс, бейдж и удаление предмета."
+    },
+    {
+      "id": "q21-edit-4", "category": "editing", "model": "q21", "variant": "Набор правок · Viggle",
+      "date": "2026-09-23", "ramInstalled": 32, "mode": "lora", "adapter": "Viggle v0.1 · r64", "strength": 1,
+      "extraParts": [["Viggle 4-step r64", 339832808]],
+      "resolution": "≈ 1 Мп", "task": "Набор Edit", "references": 1, "steps": 4, "cfg": 1, "warm": 6.4,
+      "sources": ["q21-sep23", "viggle-r64"],
+      "note": "Среднее из отчёта стенда. Простые правки удалось повторить, ракурс остался слабым."
+    },
+    {
+      "id": "q21-edit-40-c1", "category": "editing", "model": "q21", "variant": "Набор правок · CFG 1",
+      "date": "2026-09-23", "ramInstalled": 32, "mode": "base", "resolution": "≈ 1 Мп",
+      "task": "Набор Edit", "references": 1, "steps": 40, "cfg": 1, "warm": 20.6, "sources": ["q21-sep23"],
+      "note": "Контроль CFG 1 при увеличенном числе шагов."
+    },
+    {
+      "id": "q21-edit-40-c3", "category": "editing", "model": "q21", "variant": "Набор правок · CFG 3",
+      "date": "2026-09-23", "ramInstalled": 32, "mode": "base", "resolution": "≈ 1 Мп",
+      "task": "Набор Edit", "references": 1, "steps": 40, "cfg": 3, "warm": 37.5, "sources": ["q21-sep23"],
+      "note": "При CFG 3 лучше сработали круглые очки, стилизация и изменение ракурса."
+    },
+    {
+      "id": "krea-identity", "category": "editing", "model": "krea", "variant": "Identity Edit v1.2",
+      "date": "2026-09-21", "ramInstalled": 32, "status": "archive", "mode": "built-in",
+      "extraParts": [["Identity Edit v1.2 r128", null]],
+      "resolution": "1024 × 1024", "task": "Набор Edit", "references": 1, "steps": 10, "cfg": 1, "warm": 33.7,
+      "samples": [28.9, 37.3, 30.2, 34.8, 39.0, 35.3, 30.2], "sources": ["krea-edit"],
+      "note": "Identity Edit — адаптер для правки. Установленный v2 отличается от v1.2 из этого замера."
+    },
+    {
+      "id": "fibo-edit-1", "category": "editing", "model": "fibo", "variant": "Один референс",
+      "date": "2026-10-26", "ramInstalled": 64, "mode": "built-in", "resolution": "≈ 1 Мп",
+      "task": "Правка всего кадра", "references": 1, "steps": 4, "cfg": 1, "single": 5, "approxTime": true,
+      "sources": ["fibo"],
+      "note": "В отчёте округлено до ~5 с на кадр. Замер включает весь граф, режим прогрева не указан."
+    },
+    {
+      "id": "fibo-edit-2", "category": "editing", "model": "fibo", "variant": "Два референса",
+      "date": "2026-10-26", "ramInstalled": 64, "mode": "built-in", "resolution": "≈ 1 Мп",
+      "task": "Правка с фото B", "references": 2, "steps": 4, "cfg": 1, "single": 8, "approxTime": true,
+      "sources": ["fibo"],
+      "note": "В отчёте округлено до ~8 с на кадр с фото B. Задача отличается от варианта с одним фото."
+    },
+    {
+      "id": "h3-w4-edit", "category": "editing", "model": "h3-w4", "variant": "Замена телефона",
+      "date": "2026-11-10", "ramInstalled": 64, "mode": "base", "resolution": "1792 × 2400",
+      "task": "Замена предмета", "references": 1, "steps": 6, "cfg": 1, "warm": 15.692,
+      "samples": [24.995, 15.724, 15.66], "sources": ["h3-w4"],
+      "note": "Среднее двух повторных кадров после первого запуска серии. Исходный отчёт приводит медиану по всем трём кадрам 15,724 с."
+    },
+    {
+      "id": "qwen-2511-lightning", "category": "editing", "model": "qwen-edit-2511", "variant": "Abliterated v1.6",
+      "date": "2026-08-24", "ramInstalled": 32, "mode": "lora", "adapter": "Lightning v1.0 BF16",
+      "task": "Правка по промпту", "steps": 4, "cfg": 1, "single": 25, "approxTime": true,
+      "sources": ["edit-2511"],
+      "note": "В заметке указано около 25 с на правку и 19 ГБ для файла FP8. Разрешение и точные байты в архиве отсутствуют. Замер относится к отдельному адаптеру Lightning."
+    },
+    {
+      "id": "qwen4-short", "category": "text", "model": "qwen4", "variant": "Короткие запросы · окно 32 768",
+      "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [49, 69],
+      "ttft": 0.245, "tps": 124.61, "count": 4, "ramSnapshot": 51.37, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
+      "vramFreeLoaded": 709, "loadStage": "Смена режима · 65,16 с",
+      "sources": ["qwen4"],
+      "note": "Медианы четырёх коротких запросов. Показан размер двух исходных шардов; рабочий конфиг читает преобразованный trunk40 и native-пакет. 65,16 с записаны отдельно на смену активного режима FavBar до готовности API. Это время включает переключение сервиса."
+    },
+    {
+      "id": "flash-short", "category": "text", "model": "flash", "variant": "Короткие запросы",
+      "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [38, 58],
+      "ttft": 0.68, "tps": 61.35, "count": 4, "ramSnapshot": 59.38, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
+      "vramFreeLoaded": 234,
+      "sources": ["flash"],
+      "note": "Медианы по четырём запросам. Вес — оба исходных IQ3_S-шарда. Отдельный замер загрузки и полный размер рабочего пакета вместе со вспомогательными файлами не подтверждены."
+    },
+    {
+      "id": "inkling-short", "category": "text", "model": "inkling", "variant": "Короткий запрос · FP8 KV",
+      "date": "2026-11-23", "ramInstalled": 64, "engine": "Strata Inkling · DSpark", "promptTokens": 45,
+      "tps": 112.49, "count": 1, "ramPeak": 1.865, "ramScope": "процесс · peak working set",
+      "vramPeak": 12.092, "vramScope": "сверх фона карты", "ramSnapshot": 1.753, "ramSnapshotLabel": "процесс · после загрузки",
+      "vramSnapshot": 12.029, "vramSnapshotLabel": "сверх фона · после загрузки",
+      "sources": ["inkling"],
+      "note": "384 токена за 3,4135 с декода. Проба использовала исходный SQ-10. Позднее в тот день его сменили на сборку SC117."
+    },
+    {
+      "id": "inkling-long", "category": "text", "model": "inkling", "variant": "Длинный запрос · FP8 KV",
+      "date": "2026-11-23", "ramInstalled": 64, "engine": "Strata Inkling · DSpark", "promptTokens": 60046,
+      "tps": 52.80, "count": 1, "ramPeak": 1.941, "ramScope": "процесс · peak working set",
+      "vramPeak": 13.321, "vramScope": "сверх фона карты", "ramSnapshot": 1.751, "ramSnapshotLabel": "процесс · после загрузки",
+      "vramSnapshot": 12.15, "vramSnapshotLabel": "сверх фона · после загрузки", "sources": ["inkling"],
+      "note": "384 токена за 7,2724 с декода. Префилл занял 28,97 с. Число из лога префилла не подставлено в TTFT."
+    },
+    {
+      "id": "q36-20", "category": "text", "model": "q36", "variant": "HauhauCS Aggressive · GPU 0,20",
+      "date": "2026-09-10", "ramInstalled": 32, "engine": "LM Studio · llama.cpp", "promptTokens": 1005,
+      "ttftRange": [0.4, 0.5], "tps": 26, "approxTime": true, "load": 10, "sources": ["lm-sep10"],
+      "vramReported": "≈6 ГБ · отчёт",
+      "note": "Холодная загрузка через LM Studio ≈10 с, первый API-запрос с JIT-загрузкой ≈30 с. В заметке для GPU 0,20 указано около 6,0 ГБ VRAM без методики пика. Текстовый комплект учитывает один GGUF."
+    },
+    {
+      "id": "q36-compare", "category": "text", "model": "q36", "variant": "HauhauCS Aggressive · частичный офлоад",
+      "date": "2026-09-16", "ramInstalled": 32, "engine": "LM Studio · llama.cpp", "promptTokens": [1035, 1077],
+      "ttft": 0.388, "tps": 39.1, "count": 3, "sources": ["lm-sep16"],
+      "vramReported": "13,4 ГБ · отчёт",
+      "note": "В отчёте записано 13,4 ГБ VRAM при частичном офлоаде. Методика пика и точное число входных токенов для каждой из двух моделей не записаны."
+    },
+    {
+      "id": "q38-27b", "category": "text", "model": "q38-27b", "variant": "RVN IQ3_M · полный офлоад на GPU",
+      "date": "2026-09-16", "ramInstalled": 32, "engine": "LM Studio · llama.cpp 2.13.0", "promptTokens": [1035, 1077],
+      "ttft": 1.262, "tps": 12.3, "count": 3, "sources": ["lm-sep16"],
+      "vramReported": "12,7 ГБ · отчёт",
+      "note": "В отчёте записано 12,7 ГБ VRAM при полном офлоаде. Измерялся текстовый запрос. Опциональный mmproj не включён."
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "moss-4-ab", "base": "moss-wide-50", "turbo": "moss-wide-4",
+      "label": "Широкий план · SFT INT8", "coverage": "Два сида · показан второй",
+      "note": "Один широкий промпт, 1024 × 1024, сид 98211. Базовый пресет использует CFG 3 и SLG, четырёхшаговый — CFG 1. Измерена разница настроек целиком."
+    },
+    {
+      "id": "moss-8-ab", "base": "moss-wide-50", "turbo": "moss-wide-8",
+      "label": "Широкий план · SFT INT8", "coverage": "Два сида · показан второй",
+      "note": "Один широкий промпт, 1024 × 1024, сид 98211. Базовый режим CFG 3 и SLG, DMD CFG 1. Вычисление использует прогретые проходы."
+    },
+    {
+      "id": "q21-gen-ab", "base": "q21-gen-25", "turbo": "q21-gen-4",
+      "label": "Генерация · Q21 T2I", "coverage": "Средние из отчёта",
+      "note": "На обоих режимах CFG 1. В архивном отчёте на турбо хуже выглядели прыжок и лица в толпе."
+    },
+    {
+      "id": "q21-edit-ab", "base": "q21-edit-25", "turbo": "q21-edit-4",
+      "label": "Правки · Q21 Edit", "coverage": "Средние из отчёта",
+      "note": "На обоих режимах CFG 1 и по одному референсу. По архивному отчёту около 2,3× на простых правках. Сложный ракурс не получился на обоих режимах."
+    },
+    {
+      "id": "anima-ab", "base": "hassaku-base", "turbo": "hassaku-dmd",
+      "label": "Портрет · Hassaku v1.3", "coverage": "Замер из отчёта",
+      "note": "Одинаковый набор сюжетов и 832 × 1216. С Turbo одновременно изменились шаги, CFG и сэмплер."
+    }
+  ]
+}
