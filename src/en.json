@@ -13,6 +13,9 @@
     "Модель": "Model",
     "Формат и квант": "Format and quant",
     "Загрузка, с": "Load, s",
+    "До готовности": "Until ready",
+    "Веса экспертов": "Expert weights",
+    "Таблица PLE": "PLE table",
     "Пик RAM, ГиБ": "Peak RAM, GiB",
     "Пик VRAM, ГиБ": "Peak VRAM, GiB",
     "Веса, ГиБ": "Weights, GiB",
@@ -39,13 +42,14 @@
     "снимок": "snapshot",
     "после загрузки": "after loading",
     "Свободно {size} МиБ": "{size} MiB free",
-    "Кадр целиком · {time} с": "First render · {time} s",
+    "Первый кадр · {time} с": "First render · {time} s",
     "Дата замера": "Run date",
     "Железо": "Hardware",
     "Среда": "Runtime",
     "сила": "strength",
     "отдельный прогон": "single run",
     "Запросов": "Requests",
+    "Смена режима до готовности API": "Mode switch to API ready",
     "Записанные проходы": "Recorded runs",
     "Свободная VRAM после загрузки": "Free VRAM after loading",
     "МиБ по журналу Strata": "MiB in the Strata log",
@@ -133,8 +137,8 @@
     "Сбросить фильтры": "Reset filters",
     "Нет сопоставимого замера. Нажмите на название модели, чтобы открыть настройки и источники.": "No comparable measurement. Select a model name to see its settings and sources.",
     "Как читать замеры": "How to read the results",
-    "Холодная загрузка": "Cold load",
-    "От старта загрузки выгруженной модели до готовности. Время первого кадра включает рендер и отмечено отдельно. Состояние файлового кэша Windows в старых замерах могло различаться.": "From the start of loading an unloaded model until it is ready. First-render times include inference and are labeled separately. The Windows file cache could have differed across older runs.",
+    "Загрузка модели": "Model loading",
+    "Полный замер начинается с выгруженной модели и заканчивается, когда она готова к запросу. Отдельные этапы загрузки подписаны по журналам. Время первого кадра находится в колонке времени кадра и включает рендер.": "A full load measurement starts with the model unloaded and ends when it can accept a request. Labels identify individual steps timed in the logs. First-image times include inference and appear with the other image timings.",
     "Кадры и токены": "Images and tokens",
     "Для изображений показано время всего графа. Где известно, указано, был ли это повтор промпта, среднее по серии или проход с запуском энкодера. TTFT — время до первого фрагмента ответа, ток/с — скорость декода.": "Image times cover the full workflow. Labels identify repeated prompts, averages across runs, and runs with encoder activity where recorded. TTFT measures time to the first response chunk. Tok/s measures decode throughput.",
     "RAM и VRAM": "RAM and VRAM",
@@ -235,9 +239,21 @@
       "title": "Strata · local Qwen4 Q5 run",
       "note": "The SSE client timestamps the first and last response chunks. Decode rate is (tokens − 1) divided by that interval. RAM is total system use sampled after each request."
     },
+    "qwen4-load": {
+      "title": "Strata · Qwen4 Q5 loading",
+      "note": "The first December 5 launch started at 14:08. The PLE table took 10.8 s to load (line 13). Loading 21.95 GiB of expert weights at 4.82 GiB/s took about 4.55 s (line 23)."
+    },
+    "qwen4-favbar-load": {
+      "title": "FavBar · Qwen4 Q5 startup",
+      "note": "Line 9 reports 41 s from startup to the expert-weights milestone. For that run, qwen4-engine.log reports 21.95 GiB at 2.48 GiB/s and 11.8 s for the PLE table. The December 5 notes separately record a 65.16 s mode switch through API readiness."
+    },
     "flash": {
       "title": "Strata · local Flash-Next IQ3_S run",
       "note": "The same four short requests as Qwen4. System RAM was sampled after each response. The log also gives free VRAM after load."
+    },
+    "flash-load": {
+      "title": "Strata · Flash-Next IQ3_S loading",
+      "note": "Loading 46.84 GiB of expert weights at 0.87 GiB/s took about 54 s (line 21). The log identifies the engine as Strata 0.1.59 (line 36). The engine read the PLE table from SSD on demand."
     },
     "flash-nov-code": {
       "title": "Flash-Next IQ3_S · coding task",
@@ -381,15 +397,14 @@
       "note": "The archived note reports about 25 s per edit and 19 GB for the FP8 file. It gives no resolution or exact byte count. This run used a separate Lightning adapter."
     },
     "qwen4-short": {
-      "variant": "Short requests · 32,768-token window",
+      "variant": "Short requests · 8,192-token window",
       "ramSnapshotLabel": "whole system · highest of 4 post-response snapshots",
-      "loadStage": "Mode switch · 65.16 s",
-      "note": "Medians from four short requests. Weights are the two original shards. The runtime reads the converted trunk40 file and native pack. The separate 65.16 s reading covers a FavBar mode change through API readiness, including the service switch."
+      "note": "Medians from four short requests. The weight size covers the two original shards. Strata runs from a converted trunk40 file and native pack. A separate FavBar launch with a 32,768-token window took about 8.9 s to load the expert weights and 11.8 s to load the PLE table. The expert-weights milestone came 41 s after startup. The mode-switch measurement includes switching the service."
     },
     "flash-short": {
       "variant": "Median of 4 short requests",
       "ramSnapshotLabel": "whole system · highest of 4 post-response snapshots",
-      "note": "Medians from four requests. Weights are the two original IQ3_S shards. Standalone load time and the size of the complete runtime pack are unverified."
+      "note": "Medians from four requests. The weight size covers the two original IQ3_S shards. The load time covers reading expert weights into RAM."
     },
     "flash-nov-code": {
       "variant": "Code · 384 output tokens",

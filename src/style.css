@@ -467,6 +467,8 @@ th[aria-sort="ascending"] .sort-button::after { content: "↑"; }
 .record .col-format { max-width: 129px; }
 .record .col-engine { min-width: 118px; max-width: 145px; }
 .record .col-loading, .record .col-ram, .record .col-vram { min-width: 74px; max-width: 115px; }
+.load-phase { display: block; }
+.load-phase + .load-phase { margin-top: 6px; }
 .record .col-mode { min-width: 105px; max-width: 142px; }
 .record .col-steps { min-width: 53px; max-width: 75px; }
 .record .col-total, .record .col-weights { min-width: 63px; }

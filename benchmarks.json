@@ -118,11 +118,26 @@
       "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/qwen4-results.json",
       "note": "SSE-клиент засёк первый и последний фрагменты. Скорость = (число токенов − 1) / интервал между ними. RAM снята после каждого запроса для всей системы."
     },
+    "qwen4-load": {
+      "title": "Strata · загрузка Qwen4 Q5",
+      "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/qwen4-q5.log",
+      "note": "Первый запуск 5 декабря в 14:08. Таблица PLE заняла 10,8 с (строка 13). Загрузка 21,95 ГиБ весов экспертов со средней скоростью 4,82 ГиБ/с заняла около 4,55 с (строка 23)."
+    },
+    "qwen4-favbar-load": {
+      "title": "FavBar · запуск Qwen4 Q5",
+      "file": "FavBar/strata/qwen4-server.log",
+      "note": "В строке 9 зафиксирована отметка 41 с от запуска до загрузки экспертов. В qwen4-engine.log для этого прогона записаны 21,95 ГиБ при 2,48 ГиБ/с и 11,8 с на PLE. Замер 65,16 с на смену режима до готовности API записан отдельно в журнале от 5 декабря."
+    },
     "flash": {
       "title": "Strata · локальный Flash-Next IQ3_S",
       "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/flash-results.json",
       "url": "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF",
       "note": "Те же четыре коротких запроса, что у Qwen4. RAM снята для всей системы после каждого ответа. Журнал дополнительно показывает остаток VRAM после загрузки."
+    },
+    "flash-load": {
+      "title": "Strata · загрузка Flash-Next IQ3_S",
+      "file": "Strata/engine-feed/qwen4-control-0.1.74.4/q5-local/flash-bench.log",
+      "note": "Загрузка 46,84 ГиБ весов экспертов со средней скоростью 0,87 ГиБ/с заняла около 54 с (строка 21). Журнал указывает движок Strata 0.1.59 (строка 36). Таблица PLE читалась с SSD по запросу."
     },
     "flash-nov-code": {
       "title": "Flash-Next IQ3_S · задача с кодом",
@@ -490,20 +505,22 @@
       "note": "В заметке указано около 25 с на правку и 19 ГБ для файла FP8. Разрешение и точные байты в архиве отсутствуют. Замер относится к отдельному адаптеру Lightning."
     },
     {
-      "id": "qwen4-short", "category": "text", "model": "qwen4", "variant": "Короткие запросы · окно 32 768",
+      "id": "qwen4-short", "category": "text", "model": "qwen4", "variant": "Короткие запросы · окно 8 192",
       "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [49, 69],
       "ttft": 0.2444833, "tps": 124.61, "count": 4, "ramSnapshot": 51.37, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
-      "vramFreeLoaded": 709, "loadStage": "Смена режима · 65,16 с",
-      "sources": ["qwen4"],
-      "note": "Медианы четырёх коротких запросов. Показан размер двух исходных шардов; рабочий конфиг читает преобразованный trunk40 и native-пакет. 65,16 с записаны отдельно на смену активного режима FavBar до готовности API. Это время включает переключение сервиса."
+      "vramFreeLoaded": 709, "modeSwitch": 65.16,
+      "loadPhases": [{"label": "Веса экспертов", "seconds": 4.55, "approx": true}, {"label": "Таблица PLE", "seconds": 10.8}],
+      "sources": ["qwen4", "qwen4-load", "qwen4-favbar-load"],
+      "note": "Медианы четырёх коротких запросов. Вес на диске указан для двух исходных шардов. Strata запускается с преобразованным trunk40 и native-пакетом. В отдельном запуске через FavBar с окном 32 768 загрузка весов экспертов заняла около 8,9 с, загрузка PLE — 11,8 с. От запуска до отметки о загрузке экспертов прошло 41 с. Замер смены режима включает переключение сервиса."
     },
     {
       "id": "flash-short", "category": "text", "model": "flash", "variant": "Медиана 4 коротких запросов",
-      "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": [38, 58],
+      "date": "2026-12-05", "ramInstalled": 64, "engine": "Strata 0.1.59", "promptTokens": [38, 58],
       "ttft": 0.6832497, "tps": 61.35, "count": 4, "ramSnapshot": 59.38, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
       "vramFreeLoaded": 234,
-      "sources": ["flash"],
-      "note": "Медианы по четырём запросам. Вес — оба исходных IQ3_S-шарда. Отдельный замер загрузки и полный размер рабочего пакета вместе со вспомогательными файлами не подтверждены."
+      "loadPhases": [{"label": "Веса экспертов", "seconds": 54, "approx": true}],
+      "sources": ["flash", "flash-load"],
+      "note": "Медианы четырёх запросов. Вес на диске указан для двух исходных IQ3_S-шардов. Время относится к загрузке весов экспертов в RAM."
     },
     {
       "id": "flash-nov-code", "category": "text", "model": "flash", "variant": "Код · 384 выходных токена",

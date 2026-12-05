@@ -42,9 +42,9 @@ COLUMNS = {
     "editing": [MODEL, ("warm", "Правка, с", "num"), *IMAGE_COLUMNS,
                 ("task", "Тип правки", "word"), ("refs", "Реф.", "num"), FORMAT,
                 LOADING, RAM, VRAM, WEIGHTS, TOTAL, SOURCE],
-    "text": [MODEL, ("tps", "Ток/с", "num"), ("ttft", "TTFT, с", "num"),
+    "text": [MODEL, ("tps", "Ток/с", "num"), ("ttft", "TTFT, с", "num"), LOADING,
              ("prompt", "Токенов на входе", "num"), ("engine", "Движок", "word"),
-             FORMAT, LOADING, RAM, VRAM, WEIGHTS, TOTAL, SOURCE],
+             FORMAT, RAM, VRAM, WEIGHTS, TOTAL, SOURCE],
     "turbo": [MODEL, ("ratio", "Ускорение", "num"), ("base", "Без LoRA, с", "num"),
               ("turbo", "С LoRA, с", "num"), ("abSteps", "Шаги без / с", "num"),
               ("adapter", "Turbo LoRA", "word"), ("deltaRam", "Δ RAM, ГиБ", "num"),
@@ -105,9 +105,11 @@ def validation(data):
         for source in run["sources"] + model.get("sources", []):
             assert source in data["sources"], source
         assert date.fromisoformat(run["date"]) <= date.fromisoformat(data["asOf"]), run_id
-        for key in ("warm", "first", "single", "load", "tps", "ttft", "ramPeak", "vramPeak"):
+        for key in ("warm", "first", "single", "load", "modeSwitch", "tps", "ttft", "ramPeak", "vramPeak"):
             if key in run:
                 assert math.isfinite(run[key]) and run[key] >= 0, (run_id, key)
+        for phase in run.get("loadPhases", []):
+            assert phase["label"] and math.isfinite(phase["seconds"]) and phase["seconds"] > 0, run_id
         if run["category"] != "text":
             assert run["mode"] in MODE and run["steps"] > 0, run_id
         assert sum(key in run for key in ("warm", "single", "timeRange")) <= 1, run_id
@@ -200,6 +202,22 @@ def source_cell(status, day, locale):
     return chip(locale(STATUS[status]), status) + secondary(locale.date(day))
 
 
+def model_load(run, locale):
+    phases = []
+    for phase in run.get("loadPhases", []):
+        prefix = "≈" if phase.get("approx") else ""
+        value = f"{prefix}{locale.number(phase['seconds'])}"
+        phases.append(f'<span class="load-phase">{h(value)}{secondary(locale(phase["label"]))}</span>')
+
+    if "load" in run:
+        prefix = "≈" if run.get("approxTime") else ""
+        cell, sort_value = measured(locale, run["load"], locale("До готовности"), prefix=prefix)
+        return cell + "".join(phases), sort_value
+    if phases:
+        return "".join(phases), ""
+    return locale.missing(), ""
+
+
 def render_run(run, data, locale):
     number = locale.number
     measure = partial(measured, locale)
@@ -209,15 +227,11 @@ def render_run(run, data, locale):
     weights, total = sizes(run, model)
     approx_size = "≈" if model.get("approxSize") or run.get("approxKit") else ""
     approx_time = "≈" if run.get("approxTime") else ""
-    loading = (
-        locale("Кадр целиком · {time} с").format(time=number(run["first"]))
-        if "first" in run else run.get("loadStage")
-    )
     cols = {
         "model": (model_cell(row_id, model["name"], run["variant"]), model["name"]),
         "format": (h(model["format"]), model["format"]),
         "source": (source_cell(status, run["date"], locale), run["date"]),
-        "loading": measure(run.get("load"), loading, prefix=approx_time),
+        "loading": model_load(run, locale),
         "ram": memory(run, "ram", locale),
         "vram": memory(run, "vram", locale),
         "weights": measure(None if weights is None else weights / GIB,
@@ -253,6 +267,9 @@ def render_run(run, data, locale):
         elif "single" in run:
             timing = measure(run["single"], run.get("timingLabel", locale("отдельный прогон")),
                              prefix=approx_time)
+        if "first" in run:
+            first = locale("Первый кадр · {time} с").format(time=number(run["first"]))
+            timing = (timing[0] + secondary(first), timing[1])
         cols.update({
             "warm": timing,
             "mode": (chip(locale(MODE[mode]), mode) + secondary(run.get("adapter", "") + strength),
@@ -265,6 +282,9 @@ def render_run(run, data, locale):
         details.append(description(locale("Среда"), "ComfyUI"))
     if "count" in run:
         details.append(description(locale("Запросов"), run["count"]))
+    if "modeSwitch" in run:
+        details.append(description(locale("Смена режима до готовности API"),
+                                   number(run["modeSwitch"]) + " " + locale("с")))
     if "samples" in run:
         details.append(description(
             locale("Записанные проходы"), " / ".join(number(value, 3) for value in run["samples"]) + " " + locale("с")
