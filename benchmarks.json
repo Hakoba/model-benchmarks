@@ -1,5 +1,5 @@
 {
-  "asOf": "2026-12-05",
+  "asOf": "2026-12-10",
   "sources": {
     "moss-wide": {
       "title": "MOSS · широкий план",
@@ -127,6 +127,11 @@
       "title": "FavBar · запуск Qwen4 Q5",
       "file": "FavBar/strata/qwen4-server.log",
       "note": "В строке 9 зафиксирована отметка 41 с от запуска до загрузки экспертов. В qwen4-engine.log для этого прогона записаны 21,95 ГиБ при 2,48 ГиБ/с и 11,8 с на PLE. Замер 65,16 с на смену режима до готовности API записан отдельно в журнале от 5 декабря."
+    },
+    "qwen4-comparison": {
+      "title": "Qwen4-35B-A3B · сравнение сборок",
+      "url": "https://github.com/Hakoba/model-benchmarks/blob/main/qwen4.md",
+      "note": "Серия от 7 декабря. Медиана трёх потоковых прогонов одного задания на TypeScript с коротким входом. Отчёт включает остальные задания, прогоны при 32K и 128K и опубликованные замеры на Mac."
     },
     "flash": {
       "title": "Strata · локальный Flash-Next IQ3_S",
@@ -284,6 +289,12 @@
       "format": "GGUF → native · UD-Q5_K_M",
       "status": "local",
       "weights": 42378167072
+    },
+    "qwen4-nvfp4": {
+      "name": "Qwen4-35B-A3B",
+      "format": "Basalt · NVFP4",
+      "status": "archive",
+      "weights": 34384266513
     },
     "flash": {
       "name": "Qwen3.8-Flash-Next 125B",
@@ -510,8 +521,32 @@
       "ttft": 0.2444833, "tps": 124.61, "count": 4, "ramSnapshot": 51.37, "ramSnapshotLabel": "вся система · максимум 4 снимков после ответов",
       "vramFreeLoaded": 709, "modeSwitch": 65.16,
       "loadPhases": [{"label": "Веса экспертов", "seconds": 4.55, "approx": true}, {"label": "Таблица PLE", "seconds": 10.8}],
-      "sources": ["qwen4", "qwen4-load", "qwen4-favbar-load"],
+      "sources": ["qwen4", "qwen4-load", "qwen4-favbar-load", "qwen4-comparison"],
       "note": "Медианы четырёх коротких запросов. Вес на диске указан для двух исходных шардов. Strata запускается с преобразованным trunk40 и native-пакетом. В отдельном запуске через FavBar с окном 32 768 загрузка весов экспертов заняла около 8,9 с, загрузка PLE — 11,8 с. От запуска до отметки о загрузке экспертов прошло 41 с. Замер смены режима включает переключение сервиса."
+    },
+    {
+      "id": "qwen4-q5-code", "category": "text", "model": "qwen4", "variant": "TypeScript · 8K · без черновика",
+      "date": "2026-12-07", "ramInstalled": 64, "engine": "Strata 0.1.74.4", "promptTokens": 58,
+      "tps": 106.95, "count": 3, "sources": ["qwen4-comparison"],
+      "note": "Медиана скорости от первого до последнего фрагмента. Лимит ответа 256 токенов, temperature 0, thinking выключен."
+    },
+    {
+      "id": "qwen4-nvfp4-code", "category": "text", "model": "qwen4-nvfp4", "variant": "TypeScript · 8K · DFlash 2",
+      "date": "2026-12-07", "ramInstalled": 64, "engine": "Basalt 0.7.0", "promptTokens": 58,
+      "tps": 258.88, "count": 3, "sources": ["qwen4-comparison"],
+      "note": "Тот же запрос и лимит ответа 256 токенов. Показана медиана скорости декода. Архивный пак NVFP4 позже удалён."
+    },
+    {
+      "id": "qwen4-nvfp4-code-nodraft", "category": "text", "model": "qwen4-nvfp4", "variant": "TypeScript · 8K · без черновика",
+      "date": "2026-12-07", "ramInstalled": 64, "engine": "Basalt 0.7.0", "promptTokens": 58,
+      "tps": 134.14, "count": 3, "sources": ["qwen4-comparison"],
+      "note": "Тот же запрос и лимит ответа 256 токенов. DFlash 2 выключен для сравнения с NVFP4 в том же окне."
+    },
+    {
+      "id": "qwen4-nvfp4-code-256k", "category": "text", "model": "qwen4-nvfp4", "variant": "TypeScript · окно 256K · DFlash 2",
+      "date": "2026-12-07", "ramInstalled": 64, "engine": "Basalt 0.7.0", "promptTokens": 58,
+      "tps": 294.94, "count": 3, "sources": ["qwen4-comparison"],
+      "note": "Окно настроено на 256K. Вход в этом замере по-прежнему 58 токенов. Замеры чтения длинных входов приведены в отчёте."
     },
     {
       "id": "flash-short", "category": "text", "model": "flash", "variant": "Медиана 4 коротких запросов",

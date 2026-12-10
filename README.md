@@ -1,10 +1,12 @@
 # Local AI model benchmarks on an RTX 5070 Ti
 
-Local measurements for image generation, image editing, text models, and Turbo LoRA. The December 2026 dataset contains 38 benchmark records, including 21 archived records and five Turbo LoRA A/B pairs.
+Local measurements for image generation, image editing, text models, and Turbo LoRA. The December 10 snapshot contains 42 benchmark records, including 24 archived records, and five Turbo LoRA A/B pairs.
 
 **[Live English dashboard](https://hakoba.github.io/model-benchmarks/index.en.html)** · [Russian dashboard](https://hakoba.github.io/model-benchmarks/)
 
-For offline use, download the [English HTML](index.en.html) or [Russian HTML](index.html). The tables, seven charts, filters, and source notes work in a browser. Select a chart label to open its benchmark record.
+For offline use, download the [English HTML](index.en.html) or [Russian HTML](index.html). The tables, eight charts, filters, and source notes work in a browser. Select a chart label to open its benchmark record.
+
+[Qwen4-35B-A3B benchmark](qwen4.md) covers the Strata Q5 and Basalt NVFP4/Q8 runs, the 128K Godot task, and published Q4 measurements on an Apple M4 Pro with 48 GB.
 
 ## Test setup
 

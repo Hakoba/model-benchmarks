@@ -1,5 +1,8 @@
 {
   "terms": {
+    "TypeScript · одинаковый вход, 58 токенов · медиана трёх прогонов": "TypeScript · same 58-token prompt · median of three runs",
+    "8K · без черновика": "8K · no draft",
+    "256K — размер окна. Вход во всех четырёх строках короткий.": "256K is the configured window. All four rows use the same short prompt.",
     "Нет замера": "No measurement",
     "Генерация картинок": "Image generation",
     "Редактирование": "Image editing",
@@ -247,6 +250,10 @@
       "title": "FavBar · Qwen4 Q5 startup",
       "note": "Line 9 reports 41 s from startup to the expert-weights milestone. For that run, qwen4-engine.log reports 21.95 GiB at 2.48 GiB/s and 11.8 s for the PLE table. The December 5 notes separately record a 65.16 s mode switch through API readiness."
     },
+    "qwen4-comparison": {
+      "title": "Qwen4-35B-A3B build comparison",
+      "note": "December 7 series. Median of three streamed runs of the same short TypeScript task. The report covers the other tasks, the 32K and 128K runs, and published Mac measurements."
+    },
     "flash": {
       "title": "Strata · local Flash-Next IQ3_S run",
       "note": "The same four short requests as Qwen4. System RAM was sampled after each response. The log also gives free VRAM after load."
@@ -400,6 +407,22 @@
       "variant": "Short requests · 8,192-token window",
       "ramSnapshotLabel": "whole system · highest of 4 post-response snapshots",
       "note": "Medians from four short requests. The weight size covers the two original shards. Strata runs from a converted trunk40 file and native pack. A separate FavBar launch with a 32,768-token window took about 8.9 s to load the expert weights and 11.8 s to load the PLE table. The expert-weights milestone came 41 s after startup. The mode-switch measurement includes switching the service."
+    },
+    "qwen4-q5-code": {
+      "variant": "TypeScript · 8K · no draft",
+      "note": "Median decode rate from the first to the last streamed chunk. 256-token output cap, temperature 0, thinking off."
+    },
+    "qwen4-nvfp4-code": {
+      "variant": "TypeScript · 8K · DFlash 2",
+      "note": "Same prompt and 256-token output cap. Median decode rate. The NVFP4 pack was later removed."
+    },
+    "qwen4-nvfp4-code-nodraft": {
+      "variant": "TypeScript · 8K · no draft",
+      "note": "Same prompt and 256-token output cap. DFlash 2 was disabled to compare NVFP4 within the same context window."
+    },
+    "qwen4-nvfp4-code-256k": {
+      "variant": "TypeScript · 256K window · DFlash 2",
+      "note": "The configured window was 256K. The actual input in this run was 58 tokens. The report lists long-input prefill timings."
     },
     "flash-short": {
       "variant": "Median of 4 short requests",

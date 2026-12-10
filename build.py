@@ -492,6 +492,12 @@ def chart_decks(data, runs, locale):
         ("flash-nov-code", "Код"), ("flash-nov-story", "Рассказ"),
         ("flash-nov-long", "Длинный контекст"),
     ]
+    qwen4 = [
+        ("qwen4-q5-code", "Q5 · Strata", locale("8K · без черновика")),
+        ("qwen4-nvfp4-code-nodraft", "NVFP4 · Basalt", locale("8K · без черновика")),
+        ("qwen4-nvfp4-code", "NVFP4 · Basalt", "8K · DFlash 2"),
+        ("qwen4-nvfp4-code-256k", "NVFP4 · Basalt", "256K · DFlash 2"),
+    ]
     labels = {
         "moss-4-ab": "MOSS · 4 шага", "moss-8-ab": "MOSS · 8 шагов",
         "q21-gen-ab": "Qwen 2.1 · генерация", "q21-edit-ab": "Qwen 2.1 · правки",
@@ -523,6 +529,10 @@ def chart_decks(data, runs, locale):
                  seconds, 5, locale, note=locale("Сравниваются прогретые прогоны. Turbo LoRA использовалась в режиме Viggle.")),
         ],
         "text": [
+            plot("Qwen4-35B-A3B", locale("TypeScript · одинаковый вход, 58 токенов · медиана трёх прогонов"),
+                 [PlotRow(run_id, label, (runs[run_id]["tps"],), detail) for run_id, label, detail in qwen4],
+                 locale("ток/с"), 25, locale, places=0,
+                 note=locale("256K — размер окна. Вход во всех четырёх строках короткий.")),
             plot("Qwen3.8-Flash-Next IQ3_S",
                  locale("Скорость декода в трёх задачах · по 384 выходных токена"),
                  [PlotRow(run_id, locale(label), (runs[run_id]["tps"],),
